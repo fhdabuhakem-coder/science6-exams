@@ -163,7 +163,7 @@
   /* رمز الإجابات: ما يرسله الطالب للمشرف (إجاباته فقط، بلا أي مفتاح) */
   function encodeAtt(att) {
     var a = {}; Object.keys(att.ans || {}).forEach(function (k) { if (String(att.ans[k]).trim()) a[k] = att.ans[k]; });
-    var bytes = new TextEncoder().encode(JSON.stringify({ v: 1, n: att.name, e: att.exam, t: att.ts, a: a })), bin = '';
+    var bytes = new TextEncoder().encode(JSON.stringify({ v: 1, n: att.name, e: att.exam, t: att.ts, a: a, h:att.aids })), bin = '';
     for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
     return btoa(bin);
   }
@@ -171,7 +171,7 @@
     var o = JSON.parse(new TextDecoder().decode(b64d(String(code).replace(/\s+/g, ''))));
     if (!o || o.v !== 1 || !examById(o.e) || typeof o.a !== 'object') throw new Error('bad');
     var a = {}; Object.keys(o.a).slice(0, 400).forEach(function (k) { a[String(k).slice(0, 20)] = String(o.a[k]).slice(0, 2000); });
-    return { name: String(o.n || '').slice(0, 60), exam: o.e, ts: String(o.t || ''), ans: a, self: {}, man: {} };
+    return { name: String(o.n || '').slice(0, 60), exam: o.e, ts: String(o.t || ''), ans: a, aids:aidRecord(o.h,examById(o.e)), self: {}, man: {} };
   }
   function ansText(it, att) {
     var a = att.ans || {}, v = a[it.id] || '';
@@ -182,12 +182,14 @@
   }
   function submitText(att, ex) {
     var t = 'إجابات الطالب: ' + att.name + '\nالنموذج ' + exNum(ex) + ' - العلوم السادس الابتدائي\n\n';
+    t+=aidText(att);
     itemsOf(ex).forEach(function (it) { t += idLabel(it.id) + ') ' + String(it.text || '').replace(/\s+/g, ' ').slice(0, 70) + '\n   إجابة الطالب: ' + ansText(it, att) + '\n'; });
     t += '\n--- رمز الإجابات (للمشرف: الصقه في قسم «المشرف» بعد إدخال الرقم السري ليظهر التصحيح) ---\n' + encodeAtt(att) + '\n';
     return t;
   }
   function resultText(att, ex, r) {
     var lv = level(r.pct), t = 'نتيجة الطالب: ' + att.name + ' - النموذج ' + exNum(ex) + '\nالنسبة: ' + ar(r.pct) + '٪ (' + lv.n + ') - صحيحة ' + ar(r.ok) + '، خاطئة ' + ar(r.bad) + '\n\nالأداء حسب الدروس:\n';
+    t+=aidText(att);
     Object.keys(r.byL).forEach(function (k) { var L = r.byL[k]; if (L.n) t += '- ' + (L.les.none ? L.les.ch : L.les.ch.split(':')[0] + ' · ' + L.les.ln) + ': ' + ar(Math.round(L.ok / L.n * 100)) + '٪\n'; });
     var g = guidance(r.byL); t += '\nتوجيه المراجعة (من الأضعف):\n';
     if (!g.length) t += '- لا توجد دروس تحتاج مراجعة عاجلة.\n';
@@ -228,11 +230,67 @@
     return '<table class="t"><tr><th style="width:52px">الحرف</th><th>' + esc(it.col2Title) + '</th></tr>' +
       it.choices.map(function (c) { return '<tr><td><b>' + esc(c.k) + '</b></td><td>' + esc(c.t) + '</td></tr>'; }).join('') + '</table>';
   }
+  const kit=window.SCI_HELP, aidNames={hint:'تلميح',drop:'حذف خيار',explain:'شرح'};
+
+  function aidData(ex,it){return kit.questions[ex.id][it.id]}
+  function aidRecord(o,ex){
+    if(!o||typeof o!=='object')return null;
+    if(o.off===true)return {off:true};
+    const rec={};
+    for(const k of Object.keys(aidNames)){
+      if(itemsOf(ex).some(i=>i.id===o[k]&&(k!=='drop'||i.type==='mcq')))rec[k]=o[k];
+    }
+    return rec;
+  }
+  function aidSummary(a){
+    const ex=examById(a.exam),log=aidRecord(a.aids,ex);
+    if(!log)return '';
+    if(log.off)return 'المساعدات معطّلة في هذا الاختبار';
+    const used=Object.keys(log),badge=used.length===3?'🏅 وسام المثابرة':'⭐'.repeat(3-used.length);
+    return badge+'  •  المساعدات المستخدمة '+ar(used.length)+' من ٣'+used.map(k=>'\n'+aidNames[k]+' — السؤال '+idLabel(log[k])).join('');
+  }
+  function aidBox(a){
+    const label=aidSummary(a);
+    return label?'<section class="card aidResult">'+escBr(label)+'</section>':'';
+  }
+  function aidText(a){let t=aidSummary(a);return t?'\n'+t+'\n\n':''}
+  function toolPanel(ex,it){
+    if(!helpOn)return '';
+    const log=S.cur.aids,rec=aidData(ex,it),topic=kit.topics[rec[0]];
+    const controls=Object.keys(aidNames).filter(k=>k!=='drop'||it.type==='mcq').map(k=>{
+      const icon={hint:'💡',drop:'✂️',explain:'📖'}[k];
+      return '<button type="button" class="aidBtn" data-help="'+k+'" data-item="'+esc(it.id)+'" '+(log[k]?'disabled':'')+'>'+icon+' '+aidNames[k]+'</button>';
+    }).join('');
+    return '<div class="aidLine">'+controls+'</div><div class="aidReply" role="status">'+
+      (log.hint===it.id?'<p><b>تلميح</b> · '+esc(topic[0])+'</p>':'')+
+      (log.drop===it.id?'<p>حُذف خيار واحد. اختر إجابتك من الخيارات المتبقية.</p>':'')+
+      (log.explain===it.id?'<p><b>شرح</b> · '+esc(topic[1])+'</p>':'')+'</div>';
+  }
+  function helpCount(){return 'المساعدات المتبقية '+ar(3-Object.keys(S.cur.aids).length)+' من ٣'}
+  document.addEventListener('click',function(e){
+    const b=e.target.closest('[data-help]'),cur=S.cur;
+    if(!b||!cur||!helpOn||b.disabled)return;
+    const k=b.dataset.help,ex=examById(cur.id),it=itemsOf(ex).find(i=>i.id===b.dataset.item);
+    if(!it||!Object.hasOwn(aidNames,k)||cur.aids[k])return;
+    const drop=aidData(ex,it)[1],box=document.getElementById('q-'+it.id);
+    if(k==='drop'){
+      if(!drop)return;
+      if(it.options.length===2&&!confirm('لهذا السؤال خياران فقط. سيبقى خيار واحد بعد الحذف. هل تستخدم المساعدة؟'))return;
+      if(cur.ans[it.id]===drop)delete cur.ans[it.id];
+    }
+    cur.aids[k]=it.id;
+    box.outerHTML=renderItemForm(ex,it,cur.ans);
+    document.querySelectorAll('[data-help="'+k+'"]').forEach(btn=>btn.disabled=true);
+    $('#helpLeft').textContent=helpCount();
+    updateProg();snap();
+    const reply=document.getElementById('q-'+it.id).querySelector('.aidReply');
+    reply.tabIndex=-1;reply.focus({preventScroll:true});reply.scrollIntoView({block:'nearest'});
+  });
   function renderItemForm(ex, it, ans) {
     var h = '<div class="q" id="q-' + esc(it.id) + '">' + head(ex, it);
     var v = ans[it.id] || '';
     if (it.type === 'mcq') {
-      h += it.options.map(function (o) {
+      h += it.options.filter(o=>!helpOn||S.cur.aids.drop!==it.id||o.k!==aidData(ex,it)[1]).map(function (o) {
         return '<label class="opt"><input type="radio" name="r-' + esc(it.id) + '" data-id="' + esc(it.id) + '" value="' + esc(o.k) + '"' + (v === o.k ? ' checked' : '') + '><span class="k">' + esc(o.k) + '</span><span>' + esc(o.t) + '</span></label>';
       }).join('');
     } else if (it.type === 'tf') {
@@ -255,7 +313,7 @@
             '<option value="لا يوجد"' + (cur === 'لا يوجد' ? ' selected' : '') + '>لا يوجد</option></select></td></tr>';
         }).join('') + '</table>';
     }
-    return h + '</div>';
+    return h + toolPanel(ex,it) + '</div>';
   }
   function answeredCount(ex, ans) {
     var n = 0; units(ex).forEach(function (u) { if (String(ans[u.item.type === 'match' || u.item.type === 'cells' ? u.uid : u.item.id] || '').trim()) n++; });
@@ -346,7 +404,8 @@
   function examView() {
     var c = S.cur, ex = examById(c.id), tot = units(ex).length;
     var h = '<div class="row" style="justify-content:space-between"><h2>النموذج ' + exNum(ex) + ' - ' + esc(S.name) + '</h2><button class="btn alt sm" data-act="home">رجوع للنماذج</button></div>';
-    h += '<div class="prog"><div class="row" style="justify-content:space-between"><span>أجبت عن <b id="pc">' + ar(answeredCount(ex, c.ans)) + '</b> من ' + ar(tot) + '</span></div><div class="bar"><i id="pb" style="width:' + Math.round(answeredCount(ex, c.ans) / tot * 100) + '%"></i></div></div>';
+    h+='<div class="aidIntro">'+(helpOn?'لك تلميح واحد وشرح واحد وحذف خيار واحد في كل محاولة. لا تُخصم درجات، والحذف للاختيار من متعدد فقط.':'المساعدات غير متاحة لهذا النموذج.')+'</div>';
+    h += '<div class="prog">'+(helpOn?'<div id="helpLeft" role="status">'+helpCount()+'</div>':'')+'<div class="row" style="justify-content:space-between"><span>أجبت عن <b id="pc">' + ar(answeredCount(ex, c.ans)) + '</b> من ' + ar(tot) + '</span></div><div class="bar"><i id="pb" style="width:' + Math.round(answeredCount(ex, c.ans) / tot * 100) + '%"></i></div></div>';
     ex.sections.forEach(function (s) {
       h += '<div class="sec">' + esc(s.title) + '</div>';
       s.parts.forEach(function (p) {
@@ -378,7 +437,7 @@
     h += '<div class="card hero"><div class="big">' + ar(r.pct) + '٪</div><div class="lvl" style="color:var(--' + (lv.c === 'h' ? 'ok' : lv.c === 'm' ? 'warn' : 'bad') + ')">' + lv.n + '</div><div>' + esc(lv.t) + '</div>' +
       '<div class="stats"><span class="stat">صحيحة: ' + ar(r.ok) + '</span><span class="stat">خاطئة: ' + ar(r.bad) + '</span>' + (r.pend ? '<span class="stat">بانتظار تقييمك: ' + ar(r.pend) + '</span>' : '') + '</div>' +
       (r.pend ? '<div class="note">' + ar(r.pend) + ' بنداً مقالياً لم يُحسب بعد. قيّم إجابتك بنفسك في قسم «أسئلتك» أدناه لتكتمل النتيجة.</div>' : '') + '</div>';
-    h += lessonsBlock(r.byL, true);
+    h += aidBox(att)+lessonsBlock(r.byL, true);
     h += '<h2>أسئلتك</h2><div class="tabs"><button data-act="rf" data-v="bad" aria-pressed="' + (S.rf === 'bad') + '">الأخطاء وما ينتظر التقييم</button><button data-act="rf" data-v="all" aria-pressed="' + (S.rf === 'all') + '">كل الأسئلة</button></div>';
     var n = 0;
     itemsOf(ex).forEach(function (it) {
@@ -394,7 +453,7 @@
     var att = attFor(S.name, S.resId), ex = examById(S.resId); if (!att) return homeView();
     return '<div class="row" style="justify-content:space-between"><h2>انتهيت من النموذج ' + exNum(ex) + '</h2><button class="btn alt sm" data-act="home">رجوع للنماذج</button></div>' +
       '<div class="card hero"><div class="lvl" style="color:var(--ok)">أحسنت يا ' + esc(att.name) + '!</div><div>أنهيت النموذج. التصحيح عند المشرف (ولي الأمر أو المعلم) ومعه الرقم السري. أرسل إجاباتك إليه الآن.</div></div>' +
-      sendPanel('submit') + '<div class="card"><h3>رمز الإجابات</h3><div class="muted">إن لم يصل البريد، انسخ هذا الرمز وأرسله بأي وسيلة، فهو كل ما يحتاجه المشرف للتصحيح.</div><textarea readonly id="codebox" dir="ltr" style="font-size:13px">' + esc(encodeAtt(att)) + '</textarea><div class="row" style="margin-top:6px"><button class="btn alt sm" data-act="copycode">نسخ الرمز</button></div><div id="cmsg" class="muted" role="status"></div></div>';
+      aidBox(att)+sendPanel('submit') + '<div class="card"><h3>رمز الإجابات</h3><div class="muted">إن لم يصل البريد، انسخ هذا الرمز وأرسله بأي وسيلة، فهو كل ما يحتاجه المشرف للتصحيح.</div><textarea readonly id="codebox" dir="ltr" style="font-size:13px">' + esc(encodeAtt(att)) + '</textarea><div class="row" style="margin-top:6px"><button class="btn alt sm" data-act="copycode">نسخ الرمز</button></div><div id="cmsg" class="muted" role="status"></div></div>';
   }
   function supervisorView() {
     if (!KEYS_OK) return lockCard('المشرف');
@@ -448,7 +507,7 @@
     var byL = {}, rows = [], tot = 0, ok = 0;
     EX.forEach(function (ex) {
       var a = attFor(name, ex.id); if (!a) return;
-      var r = result(ex, a); rows.push({ ex: ex, r: r, ts: a.ts });
+      var r = result(ex, a); rows.push({ ex: ex, r: r, att:a, ts: a.ts });
       tot += r.tot; ok += r.ok;
       Object.keys(r.byL).forEach(function (k) {
         var L = r.byL[k], T = byL[k] || (byL[k] = { les: L.les, ok: 0, n: 0, pend: 0, pages: [] });
@@ -459,7 +518,7 @@
   }
   function reportText(name, d) {
     var t = 'تقرير الطالب: ' + name + '\nعدد النماذج المحلولة: ' + ar(d.rows.length) + ' | النسبة العامة: ' + ar(d.pct) + '٪ (' + level(d.pct).n + ')\n\nالنماذج:\n';
-    d.rows.forEach(function (x) { t += '- النموذج ' + exNum(x.ex) + ': ' + ar(x.r.pct) + '٪\n'; });
+    d.rows.forEach(function (x) { t += '- النموذج ' + exNum(x.ex) + ': ' + ar(x.r.pct) + '٪\n'+aidText(x.att); });
     t += '\nالدروس التي تحتاج مراجعة (من الأضعف):\n';
     var g = guidance(d.byL);
     if (!g.length) t += '- لا يوجد\n';
@@ -475,7 +534,7 @@
     h += '<div class="card"><label for="rn"><b>الطالب</b></label><select id="rn">' + ns.map(function (n) { return '<option' + (n === S.rn ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select></div>';
     h += '<div class="card hero"><div class="muted">النسبة العامة في ' + ar(d.rows.length) + ' من ' + ar(EX.length) + ' نماذج</div><div class="big">' + ar(d.pct) + '٪</div><div class="lvl">' + lv.n + '</div><div>' + esc(lv.t) + '</div></div>';
     h += '<div class="card"><h3>النماذج المحلولة</h3>' + d.rows.map(function (x) {
-      return '<div class="lrow"><div class="nm">النموذج ' + exNum(x.ex) + '</div><div class="bar"><i class="' + barCls(x.r.pct) + '" style="width:' + x.r.pct + '%"></i></div><b>' + ar(x.r.pct) + '٪</b></div>';
+      return '<div class="lrow"><div class="nm">النموذج ' + exNum(x.ex) + '</div><div class="bar"><i class="' + barCls(x.r.pct) + '" style="width:' + x.r.pct + '%"></i></div><b>' + ar(x.r.pct) + '٪</b></div>'+aidBox(x.att);
     }).join('') + '</div>';
     h += lessonsBlock(d.byL, true);
     h += '<div class="row" style="margin-top:12px"><button class="btn alt" data-act="copy">نسخ التقرير</button><button class="btn alt" data-act="clear">حذف نتائج هذا الطالب</button></div><div id="rmsg" class="muted" role="status"></div>';
@@ -519,8 +578,8 @@
       return;
     }
     var old = attFor(c.name, c.id); if (old) ATT.splice(ATT.indexOf(old), 1);
-    ATT.push({ name: c.name, exam: c.id, ts: new Date().toISOString(), ans: c.ans, self: {}, man: {} });
-    if(test)ATT[ATT.length-1].packet=active={exam:c.id,name:c.name,ans:c.ans,attempt:hex(crypto.getRandomValues(new Uint8Array(16)))};
+    ATT.push({ name: c.name, exam: c.id, ts: new Date().toISOString(), ans: c.ans, aids:c.aids, self: {}, man: {} });
+    if(test)ATT[ATT.length-1].packet=active={exam:c.id,name:c.name,ans:c.ans,aids:c.aids,attempt:hex(crypto.getRandomValues(new Uint8Array(16)))};
     S.cur = null; S.resId = c.id; S.view = KEYS_OK ? 'result' : 'sent'; S.rf = 'bad'; persist(); render(false);
   }
   function sendMail(kind) {
@@ -556,7 +615,7 @@
     if (a === 'start') {
       var nm = (($('#nm') || {}).value || '').trim(); S.name = nm;
       if (!nm) { var er = $('#nmerr'); if (er) er.hidden = false; var inp = $('#nm'); if (inp) inp.focus(); return; }
-      S.cur = { id: t.dataset.ex, name: nm, ans: {} }; S.view = null; persist(); render(false);
+      S.cur = { id: t.dataset.ex, name: nm, ans: {}, aids:helpOn?{}:{off:true} }; S.view = null; persist(); render(false);
     } else if (a === 'home') { S.cur = null; S.view = null; REV = null; render(false); }
     else if (a === 'back') { render(true); }
     else if (a === 'finish') finish(!!t.dataset.force);
@@ -614,6 +673,7 @@
   }
   if (window.KEYS) mergeKeys(window.KEYS); else if (window.LOCK) LOCKED = true;
   const endpoint=CFG.EXAM_API, params=new URLSearchParams(location.search), test=params.get('test'), manual=params.has('practiceLink'), invited=!!test||manual;
+  const helpOn=!!kit && (!invited || params.get('aids')!=='0');
   const owner=new URLSearchParams(location.hash.slice(1)).get('owner')||'';
   let profile=null,proofId='',active=null,share='',review='',page='home';
   const field=id=>document.getElementById(id).value.trim();
@@ -633,7 +693,7 @@
   }
   const clickBtn=(id,title)=>'<button type="button" class="btn" data-flow="'+id+'">'+title+'</button>';
   function setup(){
-    return '<section class="card setup"><h2>إعداد اختبار للطالب</h2><label>اختر النموذج'+choose(true)+'</label>'+
+    return '<section class="card setup"><h2>إعداد اختبار للطالب</h2><label>اختر النموذج'+choose(true)+'</label><label><input id="enableHelp" type="checkbox" checked> السماح بالمساعدات الثلاث</label><p class="muted">تلميح وشرح وحذف خيار، مرة لكل نوع في كل نموذج. يظهر استخدامها في تقرير الحل.</p>'+
     '<label>بريد ولي الأمر أو المعلم<input dir="ltr" type="email" id="address" required placeholder="name@example.com"></label>'+
     (endpoint?'<label>اسم الطالب أو رمزه (اختياري)<input id="student" maxlength="50" type="text" placeholder="اتركه فارغًا لمشاركة الرابط مع أكثر من طالب"></label><label>متى تظهر الإجابات؟<select id="mode"><option value="after">بعد إرسال الحل</option><option value="open">متاحة من البداية</option><option value="pin">برقم سري</option><option value="score">الدرجة فقط</option></select></label><label hidden id="secretRow">رقم خاص بهذا الاختبار<input type="password" autocomplete="new-password" id="secret" placeholder="٦ أرقام على الأقل"></label><p>الرابط صالح ١٤ يومًا. يصلك رابط الإدارة الخاص على بريدك. استخدم اسمًا مستعارًا، فكل من لديه رابط الطالب يرى الاسم. التدريب الحر منفصل عن الاختبار.</p>'+clickBtn('verify','إرسال رمز التحقق')+'<div id="verifyBox" hidden><label>رمز التحقق من البريد<input id="otp" dir="ltr" autocomplete="one-time-code"></label>'+clickBtn('generate','إنشاء الرابط')+'</div>':
     '<p>الإرسال حاليًا عبر تطبيق البريد. سيظهر بريدك لمن يحصل على الرابط. نماذج الحل محمية بكلمة مرور الموقع حتى تفعيل خدمة الإشراف المستقل.</p>'+clickBtn('generate','إنشاء رابط بالبريد'))+
@@ -682,7 +742,7 @@
           let d=await api('create',{email,id:proofId,code:field('otp'),exam,mode,proof:mode==='pin'?await digest(pin):'',name:field('student')});
           u.searchParams.set('test',d.key);$('#secret').value='';$('#verifyBox').hidden=true;
         }else u.search=new URLSearchParams({practiceLink:exam,to:email}).toString();
-        share=u.href;$('#shareUrl').value=share;$('#share').hidden=false;msg.textContent='الرابط جاهز للمشاركة.';return;
+        if(!$('#enableHelp').checked)u.searchParams.set('aids','0');share=u.href;$('#shareUrl').value=share;$('#share').hidden=false;msg.textContent='الرابط جاهز للمشاركة.';return;
       }
       if(action==='copy'){$('#shareUrl').select();await navigator.clipboard.writeText(share);msg.textContent='تم نسخ رابط الطالب.';return;}
       if(action==='close'){
@@ -697,7 +757,7 @@
         const d=await api('submit',active);
         if(!d.sent)throw Error('لم يتأكد الإرسال. أعد المحاولة.');
         review='<section class="card"><h2>تم إرسال الحل للمشرف</h2><p>الدرجة الآلية '+ar(d.ok)+' من '+ar(d.total)+' • '+ar(d.pct)+'٪</p>'+(d.pending?'<p>تحتاج '+ar(d.pending)+' بنود إلى مراجعة يدوية.</p>':'')+'</section>';
-        if(d.keys)review+=displayKeys(d.keys,active.exam,active);
+        review+=aidBox(active);if(d.keys)review+=displayKeys(d.keys,active.exam,active);
         render(false);
       }
     }catch(err){msg.textContent=err instanceof TypeError||err instanceof SyntaxError?'تعذر الاتصال. أعد المحاولة، أو انسخ الرابط يدويًا إذا ظهر لك.':err.message;}

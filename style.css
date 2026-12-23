@@ -87,3 +87,13 @@ table.t th{background:var(--pri-l);color:var(--pri-d)}
 #notice{color:var(--pri);font-weight:bold}
 #share{border-top:1px solid var(--line);margin-top:1rem}
 button:disabled{opacity:.6}
+
+.aidLine{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px;border-top:1px dashed var(--line);padding-top:12px}
+.aidBtn{font:inherit;font-size:14px;font-weight:bold;min-height:42px;padding:6px 12px;border:1px solid var(--line);background:var(--pri-l);color:var(--pri-d);border-radius:16px;cursor:pointer}
+.aidBtn:not(:disabled):hover,.aidBtn:focus-visible{outline:2px solid var(--pri)}
+.aidBtn:disabled{filter:grayscale(1);opacity:.56;cursor:default}
+.aidReply p,.aidIntro,.aidResult{line-height:1.85;background:var(--pri-l);color:var(--ink);border-inline-start:4px solid var(--pri);padding:10px 14px;border-radius:9px;text-align:right;direction:rtl}
+.aidReply{scroll-margin:130px 0 16px}
+#helpLeft{color:var(--pri);font-size:14px;font-weight:bold}
+.setup input[type=checkbox]{width:19px;height:19px;vertical-align:middle;display:inline;accent-color:var(--pri)}
+@media(max-width:470px){.aidBtn{font-size:13px;padding:6px 8px;flex:auto}.aidLine{gap:4px}}
