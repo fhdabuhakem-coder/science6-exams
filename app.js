@@ -2,6 +2,19 @@
 (function () {
   'use strict';
   var EX = window.EXAMS || [];
+  EX.forEach(ex=>ex.sections.forEach(section=>{
+    section.title=section.title.replace(/اكتب|ضع المصطلح/g,m=>m==='اكتب'?'اختر':'اختر المصطلح');
+    section.parts.forEach(part=>{
+      if(part.instruction)part.instruction=part.instruction.replace(/اكتب/g,'اختر');
+      part.items.forEach(it=>{
+        const v=window.CHOICES[ex.id]?.[it.id];
+        if(!v)return;
+        if(v.prompt)it.text=v.prompt;
+        if(v.list){it.picks=v.list;delete it.table;}
+        if(v.levels)it.levels=v.levels;
+      });
+    });
+  }));
   var STORE = 'sci6-exams-v1';
   var CFG = window.CONFIG || {};
   var KEYS_OK = false, LOCKED = false, FAILS = 0, REV = null;
@@ -95,6 +108,7 @@
   }
   function gradeUnit(u, att) {
     var it = u.item, k = it.k, a = att.ans || {};
+    if(att.choice && it.picks)return a[it.id]===k.pick?1:0;
     if (it.type === 'mcq') return a[it.id] === k.a ? 1 : 0;
     if (it.type === 'tf') return a[it.id] === k.a ? 1 : 0;
     if (it.type === 'fill') { if (att.man && att.man[u.uid]) return 1; return fillOk(a[it.id], k.accept && k.accept.length ? k.accept : [k.a]) ? 1 : 0; }
@@ -163,7 +177,7 @@
   /* رمز الإجابات: ما يرسله الطالب للمشرف (إجاباته فقط، بلا أي مفتاح) */
   function encodeAtt(att) {
     var a = {}; Object.keys(att.ans || {}).forEach(function (k) { if (String(att.ans[k]).trim()) a[k] = att.ans[k]; });
-    var bytes = new TextEncoder().encode(JSON.stringify({ v: 1, n: att.name, e: att.exam, t: att.ts, a: a, h:att.aids })), bin = '';
+    var bytes = new TextEncoder().encode(JSON.stringify({ v: 1, choice:!!att.choice, n: att.name, e: att.exam, t: att.ts, a: a, h:att.aids })), bin = '';
     for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
     return btoa(bin);
   }
@@ -171,7 +185,7 @@
     var o = JSON.parse(new TextDecoder().decode(b64d(String(code).replace(/\s+/g, ''))));
     if (!o || o.v !== 1 || !examById(o.e) || typeof o.a !== 'object') throw new Error('bad');
     var a = {}; Object.keys(o.a).slice(0, 400).forEach(function (k) { a[String(k).slice(0, 20)] = String(o.a[k]).slice(0, 2000); });
-    return { name: String(o.n || '').slice(0, 60), exam: o.e, ts: String(o.t || ''), ans: a, aids:aidRecord(o.h,examById(o.e)), self: {}, man: {} };
+    return { name: String(o.n || '').slice(0, 60), exam: o.e, ts: String(o.t || ''), ans: a, choice:o.choice===true, aids:aidRecord(o.h,examById(o.e)), self: {}, man: {} };
   }
   function ansText(it, att) {
     var a = att.ans || {}, v = a[it.id] || '';
@@ -197,7 +211,7 @@
     t += '\nالأسئلة التي أخطأ فيها:\n';
     itemsOf(ex).forEach(function (it) {
       var bad = units(ex).filter(function (u) { return u.item === it && r.g[u.uid] === 0; }).length; if (!bad) return;
-      var k = it.k, right = it.type === 'mcq' ? (it.options.filter(function (o) { return o.k === k.a; })[0] || {}).t : it.type === 'match' ? it.rows.map(function (rw, i) { return ar(rw.n) + '←' + k.a[i]; }).join('  ') : it.type === 'cells' ? k.a.join(' | ') : k.a;
+      var k = it.k, right = att.choice&&it.picks?k.pick:it.type === 'mcq' ? (it.options.filter(function (o) { return o.k === k.a; })[0] || {}).t : it.type === 'match' ? it.rows.map(function (rw, i) { return ar(rw.n) + '←' + k.a[i]; }).join('  ') : it.type === 'cells' ? k.a.join(' | ') : k.a;
       t += '\n' + idLabel(it.id) + ') ' + String(it.text || '').replace(/\s+/g, ' ').slice(0, 90) + '\n   إجابته: ' + ansText(it, att) + '\n   الصحيحة: ' + (it.type === 'mcq' ? k.a + ' - ' : '') + right + (k.ex && typeof k.ex === 'string' ? '\n   الشرح: ' + k.ex : '') + (it.pg ? '\n   المصدر: ' + pgText(Array.isArray(it.pg) ? it.pg.join('، ') : it.pg) : '') + '\n';
     });
     return t;
@@ -238,7 +252,7 @@
     if(o.off===true)return {off:true};
     const rec={};
     for(const k of Object.keys(aidNames)){
-      if(itemsOf(ex).some(i=>i.id===o[k]&&(k!=='drop'||i.type==='mcq')))rec[k]=o[k];
+      if(itemsOf(ex).some(i=>i.id===o[k]&&(k!=='drop'||i.type==='mcq'||i.picks)))rec[k]=o[k];
     }
     return rec;
   }
@@ -257,7 +271,7 @@
   function toolPanel(ex,it){
     if(!helpOn)return '';
     const log=S.cur.aids,rec=aidData(ex,it),topic=kit.topics[rec[0]];
-    const controls=Object.keys(aidNames).filter(k=>k!=='drop'||it.type==='mcq').map(k=>{
+    const controls=Object.keys(aidNames).filter(k=>k!=='drop'||it.type==='mcq'||it.picks).map(k=>{
       const icon={hint:'💡',drop:'✂️',explain:'📖'}[k];
       return '<button type="button" class="aidBtn" data-help="'+k+'" data-item="'+esc(it.id)+'" '+(log[k]?'disabled':'')+'>'+icon+' '+aidNames[k]+'</button>';
     }).join('');
@@ -275,7 +289,7 @@
     const drop=aidData(ex,it)[1],box=document.getElementById('q-'+it.id);
     if(k==='drop'){
       if(!drop)return;
-      if(it.options.length===2&&!confirm('لهذا السؤال خياران فقط. سيبقى خيار واحد بعد الحذف. هل تستخدم المساعدة؟'))return;
+      if(it.options?.length===2&&!confirm('لهذا السؤال خياران فقط. سيبقى خيار واحد بعد الحذف. هل تستخدم المساعدة؟'))return;
       if(cur.ans[it.id]===drop)delete cur.ans[it.id];
     }
     cur.aids[k]=it.id;
@@ -297,13 +311,16 @@
       h += '<div class="row">' + ['صح', 'خطأ'].map(function (o) {
         return '<label class="opt" style="min-width:120px"><input type="radio" name="r-' + esc(it.id) + '" data-id="' + esc(it.id) + '" value="' + o + '"' + (v === o ? ' checked' : '') + '><span class="k">' + o + '</span></label>';
       }).join('') + '</div>';
-    } else if (it.type === 'fill') {
-      h += '<input type="text" data-id="' + esc(it.id) + '" value="' + esc(v) + '" placeholder="اكتب إجابتك هنا" autocomplete="off">';
-    } else if (it.type === 'text') {
-      h += '<textarea data-id="' + esc(it.id) + '" placeholder="اكتب إجابتك هنا">' + esc(v) + '</textarea>';
-    } else if (it.type === 'cells') {
-      h += '<table class="t"><tr>' + it.labels.map(function (l) { return '<th>' + esc(l) + '</th>'; }).join('') + '</tr><tr>' +
-        it.labels.map(function (l, i) { return '<td><input type="text" data-id="' + esc(it.id + '.' + i) + '" value="' + esc(ans[it.id + '.' + i] || '') + '" autocomplete="off"></td>'; }).join('') + '</tr></table>';
+    } else if(it.picks){
+      h+=it.picks.map((value,n)=>{
+        if(helpOn&&S.cur.aids.drop===it.id&&value===aidData(ex,it)[1])return '';
+        return '<label class="opt"><input type="radio" name="r-'+esc(it.id)+'" data-id="'+esc(it.id)+'" value="'+esc(value)+'"'+(v===value?' checked':'')+'><span class="k">'+['أ','ب','ج'][n]+'</span><span>'+esc(value)+'</span></label>';
+      }).join('');
+    } else if(it.levels){
+      h+='<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">'+it.labels.map((l,n)=>{
+        const key=it.id+'.'+n;
+        return '<label>المرتبة '+esc(l)+'<select style="width:100%" data-id="'+esc(key)+'"><option value="">اختر</option>'+it.levels.map(x=>'<option'+(ans[key]===x?' selected':'')+'>'+x+'</option>').join('')+'</select></label>';
+      }).join('')+'</div>';
     } else if (it.type === 'match') {
       h += matchChoices(it) + '<table class="t"><tr><th style="width:40px">#</th><th>' + esc(it.col1Title) + '</th><th style="width:130px">الإجابة</th></tr>' +
         it.rows.map(function (r, i) {
@@ -352,6 +369,10 @@
       if (att) h += mine === k.a ? '' : '<div class="mine">إجابتك: ' + (mine || 'لم تجب') + '</div>';
       h += '<div class="ans">الإجابة الصحيحة: ' + esc(k.a === 'صح' ? 'إجابة صحيحة (العبارة صحيحة)' : 'العبارة خاطئة، والصحيح: ' + (k.fix || '')) + '</div>';
       if (k.ex) h += '<div class="why">' + esc(k.ex) + '</div>';
+    } else if(it.picks&&(!att||att.choice)){
+      if(att)h+='<div class="mine">إجابتك '+esc(mine||'لم تجب')+'</div>';
+      h+='<div class="ans">الإجابة الصحيحة '+esc(k.pick)+'</div>';
+      if(k.ex)h+='<div class="why">'+esc(k.ex)+'</div>';
     } else if (it.type === 'fill') {
       if (att && r.g[it.id] === 0) h += '<div class="mine">إجابتك: ' + esc(mine || 'لم تجب') + '</div>';
       if (att && r.g[it.id] === 1 && att.man && att.man[it.id]) h += '<div class="note">احتُسبت صحيحة بتقديرك.</div>';
@@ -404,7 +425,7 @@
   function examView() {
     var c = S.cur, ex = examById(c.id), tot = units(ex).length;
     var h = '<div class="row" style="justify-content:space-between"><h2>النموذج ' + exNum(ex) + ' - ' + esc(S.name) + '</h2><button class="btn alt sm" data-act="home">رجوع للنماذج</button></div>';
-    h+='<div class="aidIntro">'+(helpOn?'لك تلميح واحد وشرح واحد وحذف خيار واحد في كل محاولة. لا تُخصم درجات، والحذف للاختيار من متعدد فقط.':'المساعدات غير متاحة لهذا النموذج.')+'</div>';
+    h+='<div class="aidIntro">'+(helpOn?'اختر إجابتك بالضغط عليها. لك تلميح واحد وشرح واحد وحذف خيار واحد في كل محاولة. لا تُخصم درجات، والحذف للاختيار من متعدد فقط.':'المساعدات غير متاحة لهذا النموذج.')+'</div>';
     h += '<div class="prog">'+(helpOn?'<div id="helpLeft" role="status">'+helpCount()+'</div>':'')+'<div class="row" style="justify-content:space-between"><span>أجبت عن <b id="pc">' + ar(answeredCount(ex, c.ans)) + '</b> من ' + ar(tot) + '</span></div><div class="bar"><i id="pb" style="width:' + Math.round(answeredCount(ex, c.ans) / tot * 100) + '%"></i></div></div>';
     ex.sections.forEach(function (s) {
       h += '<div class="sec">' + esc(s.title) + '</div>';
@@ -578,8 +599,8 @@
       return;
     }
     var old = attFor(c.name, c.id); if (old) ATT.splice(ATT.indexOf(old), 1);
-    ATT.push({ name: c.name, exam: c.id, ts: new Date().toISOString(), ans: c.ans, aids:c.aids, self: {}, man: {} });
-    if(test)ATT[ATT.length-1].packet=active={exam:c.id,name:c.name,ans:c.ans,aids:c.aids,attempt:hex(crypto.getRandomValues(new Uint8Array(16)))};
+    ATT.push({ name: c.name, exam: c.id, ts: new Date().toISOString(), ans: c.ans, choice:true, aids:c.aids, self: {}, man: {} });
+    if(test)ATT[ATT.length-1].packet=active={exam:c.id,name:c.name,ans:c.ans,choice:true,aids:c.aids,attempt:hex(crypto.getRandomValues(new Uint8Array(16)))};
     S.cur = null; S.resId = c.id; S.view = KEYS_OK ? 'result' : 'sent'; S.rf = 'bad'; persist(); render(false);
   }
   function sendMail(kind) {
