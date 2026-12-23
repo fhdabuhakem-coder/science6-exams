@@ -177,7 +177,7 @@
   /* رمز الإجابات: ما يرسله الطالب للمشرف (إجاباته فقط، بلا أي مفتاح) */
   function encodeAtt(att) {
     var a = {}; Object.keys(att.ans || {}).forEach(function (k) { if (String(att.ans[k]).trim()) a[k] = att.ans[k]; });
-    var bytes = new TextEncoder().encode(JSON.stringify({ v: 1, choice:!!att.choice, n: att.name, e: att.exam, t: att.ts, a: a, h:att.aids })), bin = '';
+    var bytes = new TextEncoder().encode(JSON.stringify({ v: 1, link:token, choice:!!att.choice, n: att.name, e: att.exam, t: att.ts, a: a, h:att.aids })), bin = '';
     for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
     return btoa(bin);
   }
@@ -185,7 +185,7 @@
     var o = JSON.parse(new TextDecoder().decode(b64d(String(code).replace(/\s+/g, ''))));
     if (!o || o.v !== 1 || !examById(o.e) || typeof o.a !== 'object') throw new Error('bad');
     var a = {}; Object.keys(o.a).slice(0, 400).forEach(function (k) { a[String(k).slice(0, 20)] = String(o.a[k]).slice(0, 2000); });
-    return { name: String(o.n || '').slice(0, 60), exam: o.e, ts: String(o.t || ''), ans: a, choice:o.choice===true, aids:aidRecord(o.h,examById(o.e)), self: {}, man: {} };
+    return { name: String(o.n || '').slice(0, 60), exam: o.e, ts: String(o.t || ''), ans: a, link:o.link, choice:o.choice===true, aids:aidRecord(o.h,examById(o.e)), self: {}, man: {} };
   }
   function ansText(it, att) {
     var a = att.ans || {}, v = a[it.id] || '';
@@ -198,7 +198,8 @@
     var t = 'إجابات الطالب: ' + att.name + '\nالنموذج ' + exNum(ex) + ' - العلوم السادس الابتدائي\n\n';
     t+=aidText(att);
     itemsOf(ex).forEach(function (it) { t += idLabel(it.id) + ') ' + String(it.text || '').replace(/\s+/g, ' ').slice(0, 70) + '\n   إجابة الطالب: ' + ansText(it, att) + '\n'; });
-    t += '\n--- رمز الإجابات (للمشرف: الصقه في قسم «المشرف» بعد إدخال الرقم السري ليظهر التصحيح) ---\n' + encodeAtt(att) + '\n';
+    if(scoped)t+='\nللتصحيح افتح رابط الاختبار والصق الرمز في قسم المراجعة.\n'+location.origin+location.pathname+location.search+'\n\n'+encodeAtt(att)+'\n';
+    else t += '\n--- رمز الإجابات (للمشرف: الصقه في قسم «المشرف» بعد إدخال الرقم السري ليظهر التصحيح) ---\n' + encodeAtt(att) + '\n';
     return t;
   }
   function resultText(att, ex, r) {
@@ -473,8 +474,8 @@
   function sentView() {
     var att = attFor(S.name, S.resId), ex = examById(S.resId); if (!att) return homeView();
     return '<div class="row" style="justify-content:space-between"><h2>انتهيت من النموذج ' + exNum(ex) + '</h2><button class="btn alt sm" data-act="home">رجوع للنماذج</button></div>' +
-      '<div class="card hero"><div class="lvl" style="color:var(--ok)">أحسنت يا ' + esc(att.name) + '!</div><div>أنهيت النموذج. التصحيح عند المشرف (ولي الأمر أو المعلم) ومعه الرقم السري. أرسل إجاباتك إليه الآن.</div></div>' +
-      aidBox(att)+sendPanel('submit') + '<div class="card"><h3>رمز الإجابات</h3><div class="muted">إن لم يصل البريد، انسخ هذا الرمز وأرسله بأي وسيلة، فهو كل ما يحتاجه المشرف للتصحيح.</div><textarea readonly id="codebox" dir="ltr" style="font-size:13px">' + esc(encodeAtt(att)) + '</textarea><div class="row" style="margin-top:6px"><button class="btn alt sm" data-act="copycode">نسخ الرمز</button></div><div id="cmsg" class="muted" role="status"></div></div>';
+      '<div class="card hero"><div class="lvl" style="color:var(--ok)">أحسنت يا ' + esc(att.name) + '!</div><div>أنهيت النموذج. يمكنك إرسال إجاباتك إلى ولي الأمر أو المعلم.</div></div>' +
+      aidBox(att)+accessBox(true)+sendPanel('submit') + '<div class="card"><h3>رمز الإجابات</h3><div class="muted">إن لم يصل البريد، انسخ هذا الرمز وأرسله بأي وسيلة، فهو كل ما يحتاجه المشرف للتصحيح.</div><textarea readonly id="codebox" dir="ltr" style="font-size:13px">' + esc(encodeAtt(att)) + '</textarea><div class="row" style="margin-top:6px"><button class="btn alt sm" data-act="copycode">نسخ الرمز</button></div><div id="cmsg" class="muted" role="status"></div></div>';
   }
   function supervisorView() {
     if (!KEYS_OK) return lockCard('المشرف');
@@ -569,7 +570,7 @@
     $('#nav').hidden=invited;
     if(invited)$('#nav').style.display='none';
     if(review||page==='setup'){
-      $('#app').innerHTML=clickBtn('return','العودة للنماذج')+(review||setup());
+      $('#app').innerHTML=clickBtn('return',review&&scoped?'إغلاق المراجعة':'العودة للنماذج')+(review||setup());
       window.scrollTo(0,0);return;
     }
     $('#nav').innerHTML = NAV.map(function (n) { return '<button data-tab="' + n[0] + '" aria-current="' + (S.tab === n[0]) + '">' + n[1] + '</button>'; }).join('');
@@ -671,6 +672,8 @@
     }
   });
   function onInput(e) {
+    if(e.target.id==='createPin')$('#againRow').hidden=!e.target.value;
+    if(e.target.closest('.setup')&&$('#share')&&e.target.id!=='shareUrl')$('#share').hidden=true;
     if(e.target.id==='recipient') recipient=e.target.value.trim();
     var el = e.target, id = el.dataset && el.dataset.id; if (!id) return;
     if (S.cur) { S.cur.ans[id] = el.value; updateProg(); snap(); }
@@ -713,17 +716,65 @@
     return '<select id="pick">'+(all?'<option value="all">جميع النماذج</option>':'')+EX.map(x=>'<option value="'+x.id+'">النموذج '+exNum(x)+'</option>').join('')+'</select>';
   }
   const clickBtn=(id,title)=>'<button type="button" class="btn" data-flow="'+id+'">'+title+'</button>';
+  const gateUrl='https://science6-links-mw27.verdantchrysanthemum2.chatgpt.site/';
+  const token=params.get('gate')||'', scoped=manual&&!!token, guarded=token.startsWith('p');
+  const digits=s=>s.replace(/[٠-٩]/g,c=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(c)));
+  const unhex=s=>Uint8Array.from(s.match(/../g),x=>parseInt(x,16));
+  async function gate(action,scope,salt,pin,tag,exam){
+    let proof='';
+    if(pin){
+      const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveBits']);
+      proof=hex(new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',salt:unhex(salt),iterations:600000,hash:'SHA-256'},base,256)));
+    }
+    const reply=await fetch(gateUrl,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',signal:AbortSignal.timeout(20000),body:JSON.stringify({action,scope,salt,proof,tag,exam})});
+    if(reply.status===403)throw Error('الرقم السري غير صحيح أو رابط الاختبار غير مكتمل.');
+    if(!reply.ok)throw Error('تعذر التحقق من الرابط، حاول مجددًا.');
+    return reply.json();
+  }
+  function accessBox(done){
+    if(!scoped)return '';
+    return '<details class="card setup"><summary style="cursor:pointer;font-weight:bold">'+(guarded?'🔒 مراجعة المشرف':'عرض الإجابات والتصحيح')+'</summary>'+
+     (done?'':choose(false)+'<label>رمز إجابات الطالب (اختياري)<textarea dir="ltr" id="importAttempt" placeholder="الصق الرمز هنا لتصحيح الحل"></textarea></label>')+
+     (guarded?'<label>الرقم السري الخاص بهذا الرابط<input id="linkPin" type="password" inputmode="numeric" maxlength="12" autocomplete="off"></label>':'')+
+     clickBtn('linkReview',done?'عرض نتيجة الحل':'عرض الإجابات')+'<p role="status" id="notice"></p></details>';
+  }
+  async function readLink(){
+    const code=$('#importAttempt')?field('importAttempt'):'';
+    let att=S.view==='sent'?attFor(S.name,S.resId):null;
+    if(code){
+      try{att=decodeAtt(code)}catch{throw Error('تأكد من نسخ رمز الإجابات كاملًا.')}
+      if(att.link!==token)throw Error('هذا الحل يخص رابطًا آخر.');
+    }
+    const exam=att?att.exam:field('pick');
+    const pin=guarded?digits(field('linkPin')):'';
+    if(guarded&&!/^\d{6,12}$/.test(pin))throw Error('أدخل رقم هذا الاختبار من ٦ إلى ١٢ رقمًا.');
+    if($('#linkPin'))$('#linkPin').value='';
+    const target=$('#notice');const r=await gate('open',profile.exam,token.slice(1,33),pin,token.slice(33),exam);
+    if(target!==$('#notice'))return;const ex=examById(exam);
+    try{
+      const html=displayKeys(r.items,exam,att);
+      let score='';
+      if(att){
+        const r=result(ex,att);
+        score='<div class="card"><h2>'+esc(att.name)+'</h2><b>النتيجة '+ar(r.ok)+' من '+ar(r.tot)+' • '+ar(r.pct)+'٪</b>'+aidBox(att)+lessonsBlock(r.byL,true)+'</div>';
+      }
+      review=score+html;
+      render(false);
+    }finally{
+      itemsOf(ex).forEach(it=>{delete it.k;delete it.pg});UC={};KEYS_OK=false;
+    }
+  }
   function setup(){
     return '<section class="card setup"><h2>إعداد اختبار للطالب</h2><label>اختر النموذج'+choose(true)+'</label><label><input id="enableHelp" type="checkbox" checked> السماح بالمساعدات الثلاث</label><p class="muted">تلميح وشرح وحذف خيار، مرة لكل نوع في كل نموذج. يظهر استخدامها في تقرير الحل.</p>'+
     '<label>بريد ولي الأمر أو المعلم<input dir="ltr" type="email" id="address" required placeholder="name@example.com"></label>'+
     (endpoint?'<label>اسم الطالب أو رمزه (اختياري)<input id="student" maxlength="50" type="text" placeholder="اتركه فارغًا لمشاركة الرابط مع أكثر من طالب"></label><label>متى تظهر الإجابات؟<select id="mode"><option value="after">بعد إرسال الحل</option><option value="open">متاحة من البداية</option><option value="pin">برقم سري</option><option value="score">الدرجة فقط</option></select></label><label hidden id="secretRow">رقم خاص بهذا الاختبار<input type="password" autocomplete="new-password" id="secret" placeholder="٦ أرقام على الأقل"></label><p>الرابط صالح ١٤ يومًا. يصلك رابط الإدارة الخاص على بريدك. استخدم اسمًا مستعارًا، فكل من لديه رابط الطالب يرى الاسم. التدريب الحر منفصل عن الاختبار.</p>'+clickBtn('verify','إرسال رمز التحقق')+'<div id="verifyBox" hidden><label>رمز التحقق من البريد<input id="otp" dir="ltr" autocomplete="one-time-code"></label>'+clickBtn('generate','إنشاء الرابط')+'</div>':
-    '<p>الإرسال حاليًا عبر تطبيق البريد. سيظهر بريدك لمن يحصل على الرابط. نماذج الحل محمية بكلمة مرور الموقع حتى تفعيل خدمة الإشراف المستقل.</p>'+clickBtn('generate','إنشاء رابط بالبريد'))+
+    '<p>الإرسال حاليًا عبر تطبيق البريد. سيظهر بريدك لمن يحصل على الرابط. </p><label>رقم سري للإجابات (اختياري)<input type="password" id="createPin" inputmode="numeric" autocomplete="new-password" maxlength="12" placeholder="من ٦ إلى ١٢ رقمًا"></label><label hidden id="againRow">تأكيد الرقم السري<input type="password" id="again" autocomplete="new-password" inputmode="numeric" maxlength="12"></label><p class="muted">اتركه فارغًا لعرض الإجابات دون رقم. احتفظ بالرقم والرابط لتصحيح الحل من «مراجعة المشرف». الحماية تخص هذا الرابط فقط، ويمكن الوصول للأسئلة نفسها عبر روابط تدريب أخرى.</p>'+clickBtn('generate','إنشاء رابط الطالب'))+
     '<div id="share" hidden><label>رابط الطالب<input readonly dir="ltr" id="shareUrl"></label>'+clickBtn('copy','نسخ الرابط')+'</div><p role="status" id="notice"></p></section>';
   }
   function banner(){
     if(!invited)return '<div class="card"><h2>تدريب حر</h2><p>اختر نموذجًا للتدريب دون تسجيل أو بريد.</p>'+clickBtn('setup','إعداد اختبار بإشراف ولي الأمر أو المعلم')+'</div>';
     let h='<section class="card setup"><h2>اختبار بإشراف</h2>';
-    if(manual)h+='<p>تُرسل الإجابات عبر تطبيق البريد إلى <bdi>'+esc(recipient)+'</bdi>. تأكد أنك تعرف المستلم قبل الإرسال.</p>';
+    if(manual)h+=accessBox(false)+'<p>تُرسل الإجابات عبر تطبيق البريد إلى <bdi>'+esc(recipient)+'</bdi>. تأكد أنك تعرف المستلم قبل الإرسال.</p>';
     else {
       h+='<p>عند التسليم تُرسل إجاباتك واسمك للمشرف الذي أنشأ هذا الرابط. استخدم رمزًا أو اسمًا أول فقط.</p>';
       if(profile.owner||['pin','open'].includes(profile.mode)){
@@ -745,10 +796,11 @@
   }
   async function flow(action,b){
     if(action==='setup'){page='setup';render(false);return;}
-    if(action==='return'){review='';page='home';S.view=null;render(false);return;}
+    if(action==='return'){const back=!!review&&scoped;review='';page='home';if(!back)S.view=null;render(false);return;}
     let msg=$('#notice');b.disabled=true;
     try{
       msg.textContent='جارٍ التنفيذ…';
+      if(action==='linkReview'){await readLink();return;}
       if(action==='verify'||action==='generate'){
         const email=field('address');
         if(!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(email)||email.length>150)throw Error('أدخل بريدًا صحيحًا.');
@@ -762,7 +814,17 @@
           if(mode==='pin'&&pin.length<6)throw Error('اكتب ستة رموز على الأقل.');
           let d=await api('create',{email,id:proofId,code:field('otp'),exam,mode,proof:mode==='pin'?await digest(pin):'',name:field('student')});
           u.searchParams.set('test',d.key);$('#secret').value='';$('#verifyBox').hidden=true;
-        }else u.search=new URLSearchParams({practiceLink:exam,to:email}).toString();
+        }else {
+          const pin=digits(field('createPin'));
+          if(pin&&!/^\d{6,12}$/.test(pin))throw Error('اكتب من ٦ إلى ١٢ رقمًا أو اترك الخانة فارغة.');
+          if(pin&&pin!==digits(field('again')))throw Error('الرقمان غير متطابقين.');
+          const salt=hex(crypto.getRandomValues(new Uint8Array(16)));
+          const out=await gate('create',exam,salt,pin);
+          if(msg!==$('#notice'))return;
+          if(!/^[0-9a-f]{64}$/.test(out.tag))throw Error('تعذر إنشاء الرابط.');
+          u.search=new URLSearchParams({practiceLink:exam,to:email,gate:(pin?'p':'o')+salt+out.tag}).toString();
+          $('#again').value=$('#createPin').value='';$('#againRow').hidden=true;
+        }
         if(!$('#enableHelp').checked)u.searchParams.set('aids','0');share=u.href;$('#shareUrl').value=share;$('#share').hidden=false;msg.textContent='الرابط جاهز للمشاركة.';return;
       }
       if(action==='copy'){$('#shareUrl').select();await navigator.clipboard.writeText(share);msg.textContent='تم نسخ رابط الطالب.';return;}
@@ -781,7 +843,7 @@
         review+=aidBox(active);if(d.keys)review+=displayKeys(d.keys,active.exam,active);
         render(false);
       }
-    }catch(err){msg.textContent=err instanceof TypeError||err instanceof SyntaxError?'تعذر الاتصال. أعد المحاولة، أو انسخ الرابط يدويًا إذا ظهر لك.':err.message;}
+    }catch(err){msg.textContent=err.name==='TimeoutError'?'تأخر الاتصال، أعد المحاولة.':err instanceof TypeError||err instanceof SyntaxError?'تعذر الاتصال. أعد المحاولة، أو انسخ الرابط يدويًا إذا ظهر لك.':err.message;}
     finally{b.disabled=false;}
   }
   document.addEventListener('click',e=>{let b=e.target.closest('[data-flow]');if(b)flow(b.dataset.flow,b)});
@@ -790,6 +852,7 @@
     if(!invited)return start(null);
     try{
       if(manual&&!test){
+        if(scoped&&!/^[po][0-9a-f]{96}$/.test(token))throw Error();
         recipient=params.get('to')||'';
         if(!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(recipient)||recipient.length>150)throw Error();
         profile={exam:params.get('practiceLink')};
@@ -800,6 +863,7 @@
     }catch(e){$('#app').textContent='تعذر فتح رابط الاختبار. تحقق من الاتصال وصلاحية الرابط ثم أعد المحاولة.';}
   }
 
+  window.addEventListener('pagehide',()=>{if(scoped&&review){review='';render(false);}});
   var hot = window.claude && window.claude.hot;
   if (hot && hot.ready) hot.ready(function (d) { start(d && d.S ? d : null); }); else begin();
 })();
