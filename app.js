@@ -136,6 +136,21 @@
 
   /* ---------- القفل بالرقم السري (تشفير AES-GCM داخل المتصفح) ---------- */
   function b64d(b) { var r = atob(b), u = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) u[i] = r.charCodeAt(i); return u; }
+  async function exportKeys(){
+    const el=$('#passStatus'),p=$('#pass1').value;
+    if(p.trim().length<12 || p!==$('#pass2').value){el.textContent='تحقق من الطول وتطابق الكلمتين.';return;}
+    try{
+      const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),it=600000;
+      const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(p),'PBKDF2',false,['deriveKey']);
+      const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:it,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt']);
+      const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,rawKeys);
+      const enc=x=>btoa(Array.from(new Uint8Array(x),v=>String.fromCharCode(v)).join(''));
+      const link=document.createElement('a');
+      link.href=URL.createObjectURL(new Blob(['window.LOCK='+JSON.stringify({it,s:enc(salt),iv:enc(iv),ct:enc(ct)})+';']));
+      link.download='keys.js';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+      $('#pass1').value=$('#pass2').value='';el.textContent='ارفع الملف إلى المستودع لتفعيل التغيير.';
+    }catch(e){el.textContent='تعذر إنشاء الملف.';}
+  }
   function unlock(pin) {
     var L = window.LOCK, enc = new TextEncoder();
     if (!(window.crypto && crypto.subtle)) return Promise.reject(new Error('nocrypto'));
@@ -143,7 +158,7 @@
       return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64d(L.s), iterations: L.it, hash: 'SHA-256' }, km, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
     }).then(function (key) {
       return crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(L.iv) }, key, b64d(L.ct));
-    }).then(function (buf) { mergeKeys(JSON.parse(new TextDecoder().decode(buf))); });
+    }).then(function (buf) { rawKeys=buf; mergeKeys(JSON.parse(new TextDecoder().decode(buf))); });
   }
   /* رمز الإجابات: ما يرسله الطالب للمشرف (إجاباته فقط، بلا أي مفتاح) */
   function encodeAtt(att) {
@@ -313,8 +328,9 @@
   }
 
   /* ---------- الشاشات ---------- */
+  var recipient='', rawKeys;
   function homeView() {
-    var h = '<h2>قسم الأسئلة</h2><div class="card"><label for="nm"><b>اسم الطالب</b></label><input type="text" id="nm" value="' + esc(S.name) + '" placeholder="اكتب اسمك هنا" autocomplete="name"><div class="muted">يُحفظ الاسم والنتائج في هذا المتصفح فقط، ولا تُرسل إلى أي جهة.</div><div id="nmerr" class="note" hidden>اكتب اسم الطالب أولاً ثم اختر النموذج.</div></div>';
+    var h = '<h2>قسم الأسئلة</h2><div class="card"><label for="nm"><b>اسم الطالب</b></label><input type="text" id="nm" value="' + esc(S.name) + '" placeholder="اكتب اسمك هنا" autocomplete="name"><div class="muted">يُحفظ الحل على هذا الجهاز.</div><label for="recipient"><b>بريد ولي الأمر أو المعلم (اختياري)</b></label><input style="width:100%;padding:10px" type="email" dir="ltr" id="recipient" autocomplete="off" value="' + esc(recipient) + '" placeholder="name@example.com"><div class="muted">يبقى البريد حتى تحديث الصفحة. راجع العنوان قبل إرسال الحل.</div><div id="nmerr" class="note" hidden>اكتب اسم الطالب أولاً ثم اختر النموذج.</div></div>';
     h += '<div class="grid">' + EX.map(function (ex) {
       var us = units(ex).length, att = S.name ? attFor(S.name, ex.id) : null, rs = att && KEYS_OK ? result(ex, att) : null;
       return '<div class="card exc"><div class="nm">النموذج ' + exNum(ex) + (ex.official ? '<span class="chip ok">مفتاح رسمي</span>' : '<span class="chip warn">إجابات مقترحة</span>') + '</div>' +
@@ -348,8 +364,8 @@
   }
   function sendPanel(kind) {
     return '<div class="card"><h3>' + (kind === 'submit' ? 'إرسال إجاباتي إلى المشرف' : 'إرسال النتيجة والتصحيح بالبريد') + '</h3>' +
-      '<label for="mailto">البريد الإلكتروني للمستلم</label><input type="text" inputmode="email" dir="ltr" id="mailto" placeholder="name@example.com" autocomplete="off">' +
-      '<div class="muted">يُستخدم العنوان لهذه الرسالة فقط، ولا يُحفظ في الصفحة ولا في أي مكان.</div>' +
+      '<label for="mailto">البريد الإلكتروني للمستلم</label><input type="text" inputmode="email" dir="ltr" id="mailto" value="' + esc(recipient) + '" placeholder="name@example.com" autocomplete="off">' +
+      '<div class="muted">يفتح زر الإرسال تطبيق البريد. تأكد من وجود رمز الإجابات في نهاية الحل ثم أكّد الإرسال هناك.</div>' +
       '<div class="row" style="margin-top:8px"><button class="btn" data-act="mail" data-kind="' + kind + '">إرسال</button></div><div id="mst" role="status"></div></div>';
   }
   function resultView() {
@@ -477,7 +493,7 @@
     else if (S.view === 'result' && KEYS_OK) h = resultView();
     else if (S.view === 'result' || S.view === 'sent') h = sentView();
     else h = homeView();
-    $('#app').innerHTML = h;
+    $('#app').innerHTML = (KEYS_OK ? '<div class="card"><button class="btn" data-act="relock">قفل الإجابات الآن</button> <button class="btn alt" data-act="newpass">تغيير كلمة المرور</button><div id="passBox"></div></div>' : '') + h;
     if (keepScroll) window.scrollTo(0, y); else window.scrollTo(0, 0);
     snap();
   }
@@ -504,9 +520,13 @@
     var text = kind === 'submit' ? submitText(att, ex) : resultText(att, ex, result(ex, att));
     var subject = (kind === 'submit' ? 'إجابات الطالب ' : 'نتيجة الطالب ') + att.name + ' - النموذج ' + exNum(ex);
     function fallback(msg) {
-      st.innerHTML = '<div class="note">' + msg + '</div><textarea readonly id="mtext" style="font-size:14px;min-height:140px">' + esc(text) + '</textarea><div class="row" style="margin-top:6px"><button class="btn alt sm" data-act="copymail">نسخ الرسالة</button><a class="btn alt sm" style="text-decoration:none;display:inline-flex;align-items:center" href="mailto:' + encodeURIComponent(to).replace('%40', '@') + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(text.slice(0, 1500)) + '">فتح تطبيق البريد</a></div><div class="muted">المرسل إليه: <span dir="ltr">' + esc(to) + '</span></div>';
+      st.innerHTML = '<div class="note">' + msg + '</div><textarea readonly id="mtext" style="font-size:14px;min-height:140px">' + esc(text) + '</textarea><div class="row" style="margin-top:6px"><button class="btn alt sm" data-act="copymail">نسخ الرسالة</button><a class="btn alt sm" style="text-decoration:none;display:inline-flex;align-items:center" href="mailto:' + encodeURIComponent(to).replace('%40', '@') + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(text) + '">فتح تطبيق البريد</a></div><div class="muted">المرسل إليه: <span dir="ltr">' + esc(to) + '</span></div>';
     }
-    if (!CFG.MAIL_ENDPOINT) { fallback('الإرسال المباشر غير مفعّل في هذه النسخة. انسخ الرسالة وأرسلها بنفسك (أو افتح تطبيق البريد).'); return; }
+    if (!CFG.MAIL_ENDPOINT) {
+      fallback('إذا لم يفتح البريد أو ظهرت الرسالة ناقصة، انسخ الرسالة كاملة والصقها في بريدك.');
+      location.href=st.querySelector('a').href;
+      return;
+    }
     st.innerHTML = '<div class="note">جارٍ الإرسال…</div>';
     fetch(CFG.MAIL_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ to: to, subject: subject, text: text }) })
       .then(function (r) { return r.json(); })
@@ -517,6 +537,12 @@
     var t = e.target.closest('[data-tab],[data-act]'); if (!t) return;
     if (t.dataset.tab) return setTab(t.dataset.tab);
     var a = t.dataset.act;
+    if(a==='relock'){location.reload();return;}
+    if(a==='newpass' && rawKeys){
+      $('#passBox').innerHTML='<p>اختر كلمة مرور جديدة من ١٢ حرفًا أو أكثر. لتطبيقها على الموقع ارفع ملف keys.js الناتج مكان السابق في المستودع.</p><input type="password" id="pass1" placeholder="كلمة المرور الجديدة" autocomplete="new-password"><input type="password" id="pass2" placeholder="تأكيد كلمة المرور" autocomplete="new-password"><button class="btn" data-act="exportKeys">تنزيل الملف المشفر</button><div id="passStatus" role="status"></div>';
+      return;
+    }
+    if(a==='exportKeys' && rawKeys){exportKeys();return;}
     if (a === 'start') {
       var nm = (($('#nm') || {}).value || '').trim(); S.name = nm;
       if (!nm) { var er = $('#nmerr'); if (er) er.hidden = false; var inp = $('#nm'); if (inp) inp.focus(); return; }
@@ -555,6 +581,7 @@
     }
   });
   function onInput(e) {
+    if(e.target.id==='recipient') recipient=e.target.value.trim();
     var el = e.target, id = el.dataset && el.dataset.id; if (!id) return;
     if (S.cur) { S.cur.ans[id] = el.value; updateProg(); snap(); }
   }
