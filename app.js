@@ -205,7 +205,7 @@
   var S = { tab: 'questions', name: '', cur: null, resId: null, rf: 'bad', aex: '01', alf: 'all', rn: '' };
   var ATT = [];
   try { ATT = JSON.parse(localStorage.getItem(STORE) || '[]') || []; S.name = localStorage.getItem(STORE + '-name') || ''; } catch (e) { ATT = []; }
-  function persist() {
+  function persist() { if(invited)return;
     try { localStorage.setItem(STORE, JSON.stringify(ATT)); localStorage.setItem(STORE + '-name', S.name || ''); } catch (e) { /* التخزين غير متاح */ }
     snap();
   }
@@ -299,14 +299,14 @@
       if (att && r.g[it.id] === 1 && att.man && att.man[it.id]) h += '<div class="note">احتُسبت صحيحة بتقديرك.</div>';
       h += '<div class="ans">الإجابة الصحيحة: ' + esc(k.a) + '</div>';
       if (k.ex) h += '<div class="why">' + esc(k.ex) + '</div>';
-      if (att && mine && r.g[it.id] === 0) h += '<button class="btn alt sm" data-act="man" data-u="' + esc(it.id) + '">إجابتي صحيحة بمعناها، احسبها لي</button>';
-      if (att && att.man && att.man[it.id]) h += ' <button class="btn alt sm" data-act="man" data-u="' + esc(it.id) + '">إلغاء الاحتساب</button>';
+      if (!invited && att && mine && r.g[it.id] === 0) h += '<button class="btn alt sm" data-act="man" data-u="' + esc(it.id) + '">إجابتي صحيحة بمعناها، احسبها لي</button>';
+      if (!invited && att && att.man && att.man[it.id]) h += ' <button class="btn alt sm" data-act="man" data-u="' + esc(it.id) + '">إلغاء الاحتساب</button>';
     } else if (it.type === 'text') {
       if (att) h += '<div class="mine" style="background:var(--card);border-color:var(--line)">إجابتك: ' + (mine ? escBr(mine) : '<span class="muted">لم تكتب شيئاً</span>') + '</div>';
       h += '<div class="ans">الإجابة النموذجية: ' + escBr(k.a) + '</div>';
       if (k.note) h += '<div class="note">' + esc(k.note) + '</div>';
       if (k.ex) h += '<div class="why">' + esc(k.ex) + '</div>';
-      if (att) {
+      if (att && !invited) {
         var sv = att.self && att.self[it.id];
         h += '<div class="row"><span class="muted">قيّم إجابتك بنفسك:</span><button class="btn sm' + (sv === 1 ? '' : ' alt') + '" data-act="self" data-u="' + esc(it.id) + '" data-v="1">مطابقة للنموذج</button><button class="btn sm' + (sv === 0 ? '' : ' alt') + '" data-act="self" data-u="' + esc(it.id) + '" data-v="0">غير مطابقة</button></div>';
       }
@@ -331,7 +331,9 @@
   var recipient='', rawKeys;
   function homeView() {
     var h = '<h2>قسم الأسئلة</h2><div class="card"><label for="nm"><b>اسم الطالب</b></label><input type="text" id="nm" value="' + esc(S.name) + '" placeholder="اكتب اسمك هنا" autocomplete="name"><div class="muted">يُحفظ الحل على هذا الجهاز.</div><label for="recipient"><b>بريد ولي الأمر أو المعلم (اختياري)</b></label><input style="width:100%;padding:10px" type="email" dir="ltr" id="recipient" autocomplete="off" value="' + esc(recipient) + '" placeholder="name@example.com"><div class="muted">يبقى البريد حتى تحديث الصفحة. راجع العنوان قبل إرسال الحل.</div><div id="nmerr" class="note" hidden>اكتب اسم الطالب أولاً ثم اختر النموذج.</div></div>';
-    h += '<div class="grid">' + EX.map(function (ex) {
+    if(invited)h='<section class="card"><label for="nm">اسم الطالب أو رمزه</label><input type="text" maxlength="50" id="nm" value="'+esc(S.name)+'" '+(profile.name?'readonly':'')+'><p id="nmerr" hidden>اكتب اسمك أولًا</p></section>';
+    h=banner()+h;
+    h += '<div class="grid">'  + EX.map(function (ex) {
       var us = units(ex).length, att = S.name ? attFor(S.name, ex.id) : null, rs = att && KEYS_OK ? result(ex, att) : null;
       return '<div class="card exc"><div class="nm">النموذج ' + exNum(ex) + (ex.official ? '<span class="chip ok">مفتاح رسمي</span>' : '<span class="chip warn">إجابات مقترحة</span>') + '</div>' +
         '<div class="muted">' + ar(us) + ' بنداً للتصحيح</div>' +
@@ -354,7 +356,7 @@
         p.items.forEach(function (it) { h += renderItemForm(ex, it, c.ans); });
       });
     });
-    h += '<div id="fin" class="card"><button class="btn" data-act="finish">إنهاء وتصحيح</button></div>';
+    h += '<div id="fin" class="card"><button class="btn" data-act="finish">إنهاء الحل</button></div>';
     return h;
   }
   function curAtt() { return S.tab === 'supervisor' ? (REV ? REV.att : null) : attFor(S.name, S.resId); }
@@ -364,7 +366,7 @@
   }
   function sendPanel(kind) {
     return '<div class="card"><h3>' + (kind === 'submit' ? 'إرسال إجاباتي إلى المشرف' : 'إرسال النتيجة والتصحيح بالبريد') + '</h3>' +
-      '<label for="mailto">البريد الإلكتروني للمستلم</label><input type="text" inputmode="email" dir="ltr" id="mailto" value="' + esc(recipient) + '" placeholder="name@example.com" autocomplete="off">' +
+      '<label for="mailto">البريد الإلكتروني للمستلم</label><input type="text" inputmode="email" dir="ltr" id="mailto" '+(manual?'readonly':'')+' value="' + esc(recipient) + '" placeholder="name@example.com" autocomplete="off">' +
       '<div class="muted">يفتح زر الإرسال تطبيق البريد. تأكد من وجود رمز الإجابات في نهاية الحل ثم أكّد الإرسال هناك.</div>' +
       '<div class="row" style="margin-top:8px"><button class="btn" data-act="mail" data-kind="' + kind + '">إرسال</button></div><div id="mst" role="status"></div></div>';
   }
@@ -390,7 +392,7 @@
   }
   function sentView() {
     var att = attFor(S.name, S.resId), ex = examById(S.resId); if (!att) return homeView();
-    return '<div class="row" style="justify-content:space-between"><h2>تم حفظ إجاباتك - النموذج ' + exNum(ex) + '</h2><button class="btn alt sm" data-act="home">رجوع للنماذج</button></div>' +
+    return '<div class="row" style="justify-content:space-between"><h2>انتهيت من النموذج ' + exNum(ex) + '</h2><button class="btn alt sm" data-act="home">رجوع للنماذج</button></div>' +
       '<div class="card hero"><div class="lvl" style="color:var(--ok)">أحسنت يا ' + esc(att.name) + '!</div><div>أنهيت النموذج. التصحيح عند المشرف (ولي الأمر أو المعلم) ومعه الرقم السري. أرسل إجاباتك إليه الآن.</div></div>' +
       sendPanel('submit') + '<div class="card"><h3>رمز الإجابات</h3><div class="muted">إن لم يصل البريد، انسخ هذا الرمز وأرسله بأي وسيلة، فهو كل ما يحتاجه المشرف للتصحيح.</div><textarea readonly id="codebox" dir="ltr" style="font-size:13px">' + esc(encodeAtt(att)) + '</textarea><div class="row" style="margin-top:6px"><button class="btn alt sm" data-act="copycode">نسخ الرمز</button></div><div id="cmsg" class="muted" role="status"></div></div>';
   }
@@ -484,9 +486,16 @@
   var NAV = [['questions', 'الأسئلة'], ['answers', 'الإجابات'], ['report', 'تقرير الطالب']].concat(window.LOCK ? [['supervisor', 'المشرف']] : []);
   function render(keepScroll) {
     var y = window.pageYOffset;
+    $('#nav').hidden=invited;
+    if(invited)$('#nav').style.display='none';
+    if(review||page==='setup'){
+      $('#app').innerHTML=clickBtn('return','العودة للنماذج')+(review||setup());
+      window.scrollTo(0,0);return;
+    }
     $('#nav').innerHTML = NAV.map(function (n) { return '<button data-tab="' + n[0] + '" aria-current="' + (S.tab === n[0]) + '">' + n[1] + '</button>'; }).join('');
     var h;
-    if (S.tab === 'answers') h = answersView();
+    if(test&&S.view==='sent'&&!S.cur) h=delivery();
+    else if (S.tab === 'answers') h = answersView();
     else if (S.tab === 'report') h = reportView();
     else if (S.tab === 'supervisor') h = supervisorView();
     else if (S.cur) h = examView();
@@ -506,11 +515,12 @@
   function finish(force) {
     var c = S.cur, ex = examById(c.id), left = units(ex).length - answeredCount(ex, c.ans);
     if (left > 0 && !force) {
-      $('#fin').innerHTML = '<div class="note">بقي ' + ar(left) + ' بنداً بدون إجابة، وستُحسب خاطئة. هل تريد الإنهاء الآن؟</div><div class="row"><button class="btn" data-act="finish" data-force="1">نعم، صحّح الآن</button><button class="btn alt" data-act="back">أكمل الحل</button></div>';
+      $('#fin').innerHTML = '<div class="note">بقي ' + ar(left) + ' بنداً بدون إجابة، وستُحسب خاطئة. هل تريد الإنهاء الآن؟</div><div class="row"><button class="btn" data-act="finish" data-force="1">نعم، إنهاء الحل</button><button class="btn alt" data-act="back">أكمل الحل</button></div>';
       return;
     }
     var old = attFor(c.name, c.id); if (old) ATT.splice(ATT.indexOf(old), 1);
     ATT.push({ name: c.name, exam: c.id, ts: new Date().toISOString(), ans: c.ans, self: {}, man: {} });
+    if(test)ATT[ATT.length-1].packet=active={exam:c.id,name:c.name,ans:c.ans,attempt:hex(crypto.getRandomValues(new Uint8Array(16)))};
     S.cur = null; S.resId = c.id; S.view = KEYS_OK ? 'result' : 'sent'; S.rf = 'bad'; persist(); render(false);
   }
   function sendMail(kind) {
@@ -535,7 +545,7 @@
   }
   document.addEventListener('click', function (e) {
     var t = e.target.closest('[data-tab],[data-act]'); if (!t) return;
-    if (t.dataset.tab) return setTab(t.dataset.tab);
+    if (t.dataset.tab){if(invited)return;page='home';return setTab(t.dataset.tab);}
     var a = t.dataset.act;
     if(a==='relock'){location.reload();return;}
     if(a==='newpass' && rawKeys){
@@ -550,7 +560,7 @@
     } else if (a === 'home') { S.cur = null; S.view = null; REV = null; render(false); }
     else if (a === 'back') { render(true); }
     else if (a === 'finish') finish(!!t.dataset.force);
-    else if (a === 'viewres') { var nm2 = (($('#nm') || {}).value || '').trim(); if (nm2) S.name = nm2; S.resId = t.dataset.ex; S.view = KEYS_OK ? 'result' : 'sent'; render(false); }
+    else if (a === 'viewres') { var nm2 = (($('#nm') || {}).value || '').trim(); if (nm2) S.name = nm2; if(test){let attempt=attFor(S.name,t.dataset.ex);if(!attempt)return;active=attempt.packet;} S.resId = t.dataset.ex; S.view = KEYS_OK ? 'result' : 'sent'; render(false); }
     else if (a === 'rf') { S.rf = t.dataset.v; render(true); }
     else if (a === 'aex') { S.aex = t.dataset.v; render(false); }
     else if (a === 'self') { var at = curAtt(); at.self = at.self || {}; at.self[t.dataset.u] = +t.dataset.v; persist(); render(true); }
@@ -593,7 +603,7 @@
     else if (el.id === 'nm') { S.name = el.value.trim(); persist(); }
     else onInput(e);
   });
-  window.addEventListener('hashchange', function () {
+  window.addEventListener('hashchange', function () { if(invited)return;page='home';
     var h = location.hash.replace('#', ''); if (['questions', 'answers', 'report', 'supervisor'].indexOf(h) >= 0 && h !== S.tab) { S.tab = h; render(false); }
   });
 
@@ -603,6 +613,113 @@
     render(false);
   }
   if (window.KEYS) mergeKeys(window.KEYS); else if (window.LOCK) LOCKED = true;
+  const endpoint=CFG.EXAM_API, params=new URLSearchParams(location.search), test=params.get('test'), manual=params.has('practiceLink'), invited=!!test||manual;
+  const owner=new URLSearchParams(location.hash.slice(1)).get('owner')||'';
+  let profile=null,proofId='',active=null,share='',review='',page='home';
+  const field=id=>document.getElementById(id).value.trim();
+  const hex=arr=>Array.from(arr,n=>n.toString(16).padStart(2,'0')).join('');
+  async function digest(pin){
+    return hex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(pin))));
+  }
+  async function api(action,data={}){
+    if(!endpoint)throw Error('خدمة التصحيح غير متصلة حاليًا.');
+    const response=await fetch(endpoint,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',body:JSON.stringify({action,id:test,...data})});
+    const out=await response.json();
+    if(out.error)throw Error(out.error);
+    return out;
+  }
+  function choose(all){
+    return '<select id="pick">'+(all?'<option value="all">جميع النماذج</option>':'')+EX.map(x=>'<option value="'+x.id+'">النموذج '+exNum(x)+'</option>').join('')+'</select>';
+  }
+  const clickBtn=(id,title)=>'<button type="button" class="btn" data-flow="'+id+'">'+title+'</button>';
+  function setup(){
+    return '<section class="card setup"><h2>إعداد اختبار للطالب</h2><label>اختر النموذج'+choose(true)+'</label>'+
+    '<label>بريد ولي الأمر أو المعلم<input dir="ltr" type="email" id="address" required placeholder="name@example.com"></label>'+
+    (endpoint?'<label>اسم الطالب أو رمزه (اختياري)<input id="student" maxlength="50" type="text" placeholder="اتركه فارغًا لمشاركة الرابط مع أكثر من طالب"></label><label>متى تظهر الإجابات؟<select id="mode"><option value="after">بعد إرسال الحل</option><option value="open">متاحة من البداية</option><option value="pin">برقم سري</option><option value="score">الدرجة فقط</option></select></label><label hidden id="secretRow">رقم خاص بهذا الاختبار<input type="password" autocomplete="new-password" id="secret" placeholder="٦ أرقام على الأقل"></label><p>الرابط صالح ١٤ يومًا. يصلك رابط الإدارة الخاص على بريدك. استخدم اسمًا مستعارًا، فكل من لديه رابط الطالب يرى الاسم. التدريب الحر منفصل عن الاختبار.</p>'+clickBtn('verify','إرسال رمز التحقق')+'<div id="verifyBox" hidden><label>رمز التحقق من البريد<input id="otp" dir="ltr" autocomplete="one-time-code"></label>'+clickBtn('generate','إنشاء الرابط')+'</div>':
+    '<p>الإرسال حاليًا عبر تطبيق البريد. سيظهر بريدك لمن يحصل على الرابط. نماذج الحل محمية بكلمة مرور الموقع حتى تفعيل خدمة الإشراف المستقل.</p>'+clickBtn('generate','إنشاء رابط بالبريد'))+
+    '<div id="share" hidden><label>رابط الطالب<input readonly dir="ltr" id="shareUrl"></label>'+clickBtn('copy','نسخ الرابط')+'</div><p role="status" id="notice"></p></section>';
+  }
+  function banner(){
+    if(!invited)return '<div class="card"><h2>تدريب حر</h2><p>اختر نموذجًا للتدريب دون تسجيل أو بريد.</p>'+clickBtn('setup','إعداد اختبار بإشراف ولي الأمر أو المعلم')+'</div>';
+    let h='<section class="card setup"><h2>اختبار بإشراف</h2>';
+    if(manual)h+='<p>تُرسل الإجابات عبر تطبيق البريد إلى <bdi>'+esc(recipient)+'</bdi>. تأكد أنك تعرف المستلم قبل الإرسال.</p>';
+    else {
+      h+='<p>عند التسليم تُرسل إجاباتك واسمك للمشرف الذي أنشأ هذا الرابط. استخدم رمزًا أو اسمًا أول فقط.</p>';
+      if(profile.owner||['pin','open'].includes(profile.mode)){
+        h+=choose(false);
+        if(!profile.owner&&profile.mode==='pin')h+='<label>رقم المشرف السري<input type="password" id="reviewPin" autocomplete="off"></label>';
+        h+=clickBtn('review','عرض نموذج الإجابة');
+      }
+      if(profile.owner)h+='<p>رابط إدارة خاص، لا ترسله للطالب.</p>'+clickBtn('close','إيقاف هذا الرابط');
+    }
+    return h+'<p id="notice" role="status"></p></section>';
+  }
+  function displayKeys(keys,exam,att){
+    const ex=examById(exam);mergeKeys({[exam]:keys});KEYS_OK=false;
+    const r=att?result(ex,att):null;
+    return '<h2>مراجعة النموذج '+exNum(ex)+'</h2>'+itemsOf(ex).map(it=>reviewItem(ex,it,att,r)).join('');
+  }
+  function delivery(){
+    return '<section class="card"><h2>تم إنهاء الحل</h2><p>اضغط لإرسال إجاباتك واسمك إلى المشرف وتصحيح النموذج.</p>'+clickBtn('submit','إرسال الإجابات')+'<p role="status" id="notice"></p></section>';
+  }
+  async function flow(action,b){
+    if(action==='setup'){page='setup';render(false);return;}
+    if(action==='return'){review='';page='home';S.view=null;render(false);return;}
+    let msg=$('#notice');b.disabled=true;
+    try{
+      msg.textContent='جارٍ التنفيذ…';
+      if(action==='verify'||action==='generate'){
+        const email=field('address');
+        if(!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(email)||email.length>150)throw Error('أدخل بريدًا صحيحًا.');
+        if(action==='verify'){
+          proofId=(await api('request',{email})).id;
+          $('#address').readOnly=true;$('#verifyBox').hidden=false;msg.textContent='أدخل الرمز الذي أرسلناه إلى بريدك خلال عشر دقائق.';return;
+        }
+        const u=new URL(location.pathname,location.origin),exam=field('pick');
+        if(endpoint){
+          const mode=field('mode'),pin=field('secret');
+          if(mode==='pin'&&pin.length<6)throw Error('اكتب ستة رموز على الأقل.');
+          let d=await api('create',{email,id:proofId,code:field('otp'),exam,mode,proof:mode==='pin'?await digest(pin):'',name:field('student')});
+          u.searchParams.set('test',d.key);$('#secret').value='';$('#verifyBox').hidden=true;
+        }else u.search=new URLSearchParams({practiceLink:exam,to:email}).toString();
+        share=u.href;$('#shareUrl').value=share;$('#share').hidden=false;msg.textContent='الرابط جاهز للمشاركة.';return;
+      }
+      if(action==='copy'){$('#shareUrl').select();await navigator.clipboard.writeText(share);msg.textContent='تم نسخ رابط الطالب.';return;}
+      if(action==='close'){
+        if(!confirm('هل تريد إيقاف هذا الرابط لجميع الطلاب؟')){msg.textContent='';return;}
+        await api('close',{owner});$('#app').textContent='تم إيقاف الرابط.';return;
+      }
+      if(action==='review'){
+        const exam=field('pick'),o=await api('answers',{exam,owner,proof:$('#reviewPin')?await digest(field('reviewPin')):''});
+        review=displayKeys(o.keys,exam,null);render(false);return;
+      }
+      if(action==='submit'){
+        const d=await api('submit',active);
+        if(!d.sent)throw Error('لم يتأكد الإرسال. أعد المحاولة.');
+        review='<section class="card"><h2>تم إرسال الحل للمشرف</h2><p>الدرجة الآلية '+ar(d.ok)+' من '+ar(d.total)+' • '+ar(d.pct)+'٪</p>'+(d.pending?'<p>تحتاج '+ar(d.pending)+' بنود إلى مراجعة يدوية.</p>':'')+'</section>';
+        if(d.keys)review+=displayKeys(d.keys,active.exam,active);
+        render(false);
+      }
+    }catch(err){msg.textContent=err instanceof TypeError||err instanceof SyntaxError?'تعذر الاتصال. أعد المحاولة، أو انسخ الرابط يدويًا إذا ظهر لك.':err.message;}
+    finally{b.disabled=false;}
+  }
+  document.addEventListener('click',e=>{let b=e.target.closest('[data-flow]');if(b)flow(b.dataset.flow,b)});
+  document.addEventListener('change',e=>{if(e.target.id==='mode')$('#secretRow').hidden=e.target.value!=='pin'});
+  async function begin(){
+    if(!invited)return start(null);
+    try{
+      if(manual&&!test){
+        recipient=params.get('to')||'';
+        if(!/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(recipient)||recipient.length>150)throw Error();
+        profile={exam:params.get('practiceLink')};
+      }else if(!manual)profile=await api('info',{owner});else throw Error();
+      if(profile.exam!=='all')EX=EX.filter(x=>x.id===profile.exam);
+      if(!EX.length)throw Error();
+      S.name=profile.name||'';ATT=[];S.tab='questions';render(false);
+    }catch(e){$('#app').textContent='تعذر فتح رابط الاختبار. تحقق من الاتصال وصلاحية الرابط ثم أعد المحاولة.';}
+  }
+
   var hot = window.claude && window.claude.hot;
-  if (hot && hot.ready) hot.ready(function (d) { start(d && d.S ? d : null); }); else start(null);
+  if (hot && hot.ready) hot.ready(function (d) { start(d && d.S ? d : null); }); else begin();
 })();
+

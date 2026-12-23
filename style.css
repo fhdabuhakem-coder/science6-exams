@@ -78,3 +78,12 @@ table.t th{background:var(--pri-l);color:var(--pri-d)}
 .empty{text-align:center;color:var(--mute);padding:24px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media (max-width:520px){body{font-size:17px}.big{font-size:48px}}
+
+.setup{direction:rtl;text-align:right;max-width:740px;margin:1rem auto;line-height:1.8}
+.setup label{display:block;font-weight:bold;margin:.8rem 0}
+.setup input,.setup select{display:block;width:100%;font:inherit;font-weight:400;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);color:var(--ink);margin:.35rem 0}
+.setup [hidden]{display:none!important}
+.setup button,[data-flow]{margin-block:.45rem}
+#notice{color:var(--pri);font-weight:bold}
+#share{border-top:1px solid var(--line);margin-top:1rem}
+button:disabled{opacity:.6}
