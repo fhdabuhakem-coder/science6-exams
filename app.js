@@ -384,17 +384,35 @@
 
   /* ---------- الشاشات ---------- */
   var recipient='';
+  const shelf='https://science6-print-mw.verdantchrysanthemum2.chatgpt.site/';
+  function files(id){
+    return '<a style="text-decoration:none;display:inline-block" class="btn alt sm" target="_blank" rel="noopener noreferrer" href="'+shelf+(id?'#m'+id:'')+'">'+(id?'تحميل وطباعة • PDF وWord ورمز QR':'تحميل جميع نماذج العلوم ولوحة الرموز')+'</a>';
+  }
+  function printable(t){
+    return '<button class="btn alt sm" type="button" data-sheet>طباعة التقرير أو حفظه PDF</button><div hidden>'+esc(t)+'</div>';
+  }
+  function personal(att,ex,r){
+    return printable(resultText(att,ex,r)+'\n\nجميع إجابات الطالب\n'+itemsOf(ex).map(it=>idLabel(it.id)+' — '+ansText(it,att)).join('\n'));
+  }
+  document.addEventListener('click',function(ev){
+    if(!ev.target.matches('[data-sheet]'))return;
+    const el=document.createElement('section');
+    el.id='paperReport';el.dir='rtl';el.textContent=ev.target.nextElementSibling.textContent;
+    document.body.appendChild(el);window.print();el.remove();
+  });
   function homeView() {
     var h = '<h2>قسم الأسئلة</h2><div class="card"><label for="nm"><b>اسم الطالب</b></label><input type="text" id="nm" value="' + esc(S.name) + '" placeholder="اكتب اسمك هنا" autocomplete="name"><div class="muted">يُحفظ الحل على هذا الجهاز.</div><label for="recipient"><b>بريد ولي الأمر أو المعلم (اختياري)</b></label><input style="width:100%;padding:10px" type="email" dir="ltr" id="recipient" autocomplete="off" value="' + esc(recipient) + '" placeholder="name@example.com"><div class="muted">يبقى البريد حتى تحديث الصفحة. راجع العنوان قبل إرسال الحل.</div><div id="nmerr" class="note" hidden>اكتب اسم الطالب أولاً ثم اختر النموذج.</div></div>';
     if(invited)h='<section class="card"><label for="nm">اسم الطالب أو رمزه</label><input type="text" maxlength="50" id="nm" value="'+esc(S.name)+'" '+(profile.name?'readonly':'')+'><p id="nmerr" hidden>اكتب اسمك أولًا</p></section>';
     h=banner()+h;
-    h += '<div class="grid">'  + EX.map(function (ex) {
+    const model=!invited&&EX.find(e=>e.id===params.get('model'));
+    if(!invited)h+='<div class="row" style="margin-bottom:14px">'+files('')+(model?'<a href="./">عرض كل النماذج</a>':'')+'</div>';
+    h += '<div class="grid">'  + (model?[model]:EX).map(function (ex) {
       var us = units(ex).length, att = S.name ? attFor(S.name, ex.id) : null, rs = att && ready(ex.id) ? result(ex, att) : null;
       return '<div class="card exc"><div class="nm">النموذج ' + exNum(ex) + (ex.official ? '<span class="chip ok">مفتاح رسمي</span>' : '<span class="chip warn">إجابات مقترحة</span>') + '</div>' +
         '<div class="muted">' + ar(us) + ' بنداً للتصحيح</div>' +
         (att && !ready(ex.id) ? '<div style="margin:6px 0"><span class="chip ok">تم الإنهاء</span></div>' : '') + (rs ? '<div style="margin:6px 0"><span class="chip ' + (rs.pct >= 80 ? 'ok' : rs.pct >= 50 ? 'warn' : 'bad') + '">آخر نتيجة ' + ar(rs.pct) + '٪</span></div>' : '<div style="height:12px"></div>') +
         '<div class="row"><button class="btn sm" data-act="start" data-ex="' + ex.id + '">' + (rs ? 'أعد الحل' : 'ابدأ الحل') + '</button>' +
-        (att ? '<button class="btn alt sm" data-act="viewres" data-ex="' + ex.id + '">' + 'عرض الحل والتصحيح' + '</button>' : '') + '</div></div>';
+        (att ? '<button class="btn alt sm" data-act="viewres" data-ex="' + ex.id + '">' + 'عرض الحل والتصحيح' + '</button>' : '') + '</div>'+(invited?'':'<div style="margin-top:10px">'+files(ex.id)+'</div>')+'</div>';
     }).join('') + '</div>';
     return h;
   }
@@ -430,7 +448,7 @@
     h += '<div class="card hero"><div class="big">' + ar(r.pct) + '٪</div><div class="lvl" style="color:var(--' + (lv.c === 'h' ? 'ok' : lv.c === 'm' ? 'warn' : 'bad') + ')">' + lv.n + '</div><div>' + esc(lv.t) + '</div>' +
       '<div class="stats"><span class="stat">صحيحة: ' + ar(r.ok) + '</span><span class="stat">خاطئة: ' + ar(r.bad) + '</span>' + (r.pend ? '<span class="stat">بانتظار تقييمك: ' + ar(r.pend) + '</span>' : '') + '</div>' +
       (r.pend ? '<div class="note">' + ar(r.pend) + ' بنداً مقالياً لم يُحسب بعد. قيّم إجابتك بنفسك في قسم «أسئلتك» أدناه لتكتمل النتيجة.</div>' : '') + '</div>';
-    h += aidBox(att)+lessonsBlock(r.byL, true);
+    h += personal(att,ex,r)+aidBox(att)+lessonsBlock(r.byL, true);
     h += '<h2>أسئلتك</h2><div class="tabs"><button data-act="rf" data-v="bad" aria-pressed="' + (S.rf === 'bad') + '">الأخطاء وما ينتظر التقييم</button><button data-act="rf" data-v="all" aria-pressed="' + (S.rf === 'all') + '">كل الأسئلة</button></div>';
     var n = 0;
     itemsOf(ex).forEach(function (it) {
@@ -530,7 +548,7 @@
       return '<div class="lrow"><div class="nm">النموذج ' + exNum(x.ex) + '</div><div class="bar"><i class="' + barCls(x.r.pct) + '" style="width:' + x.r.pct + '%"></i></div><b>' + ar(x.r.pct) + '٪</b></div>'+aidBox(x.att);
     }).join('') + '</div>';
     h += lessonsBlock(d.byL, true);
-    h += '<div class="row" style="margin-top:12px"><button class="btn alt" data-act="copy">نسخ التقرير</button><button class="btn alt" data-act="clear">حذف نتائج هذا الطالب</button></div><div id="rmsg" class="muted" role="status"></div>';
+    h += '<div class="row" style="margin-top:12px">'+printable(reportText(S.rn,reportData(S.rn)))+'<button class="btn alt" data-act="copy">نسخ التقرير</button><button class="btn alt" data-act="clear">حذف نتائج هذا الطالب</button></div><div id="rmsg" class="muted" role="status"></div>';
     return h;
   }
 
@@ -721,7 +739,7 @@
         const r=result(ex,att);
         score='<div class="card"><h2>'+esc(att.name)+'</h2><b>النتيجة '+ar(r.ok)+' من '+ar(r.tot)+' • '+ar(r.pct)+'٪</b>'+aidBox(att)+lessonsBlock(r.byL,true)+'</div>';
       }
-      review=score+html;
+      review=score+(att?personal(att,ex,result(ex,att)):"")+html;
       render(false);
     }finally{
       UC={};
