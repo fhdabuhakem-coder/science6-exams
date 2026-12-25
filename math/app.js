@@ -344,8 +344,13 @@
     for (var i = 0; i < acc.length; i++) { var a = norm(acc[i]); if (n === a || stripAl(n) === stripAl(a)) return true; }
     return false;
   }
+  function attemptItem(it, att) {
+    if (!att) return it;
+    if (!att.mobile && it.original) return it.original;
+    return att.mobile && att.mathRevision !== 2 && it.previousAdaptation ? it.previousAdaptation : it;
+  }
   function gradeUnit(u, att) {
-    var it = (!att.mobile&&u.item.original)||u.item, k = it.k, a = att.ans || {};
+    var it = attemptItem(u.item, att), k = it.k, a = att.ans || {};
     if (it.type === 'mcq') return a[it.id] === k.a ? 1 : 0;
     if (it.type === 'tf') return a[it.id] === k.a ? 1 : 0;
     if (it.type === 'fill') { if (att.man && att.man[u.uid]) return 1; return fillOk(a[it.id], k.accept && k.accept.length ? k.accept : [k.a]) ? 1 : 0; }
@@ -399,7 +404,7 @@
   /* رمز الإجابات: ما يرسله الطالب للمشرف (إجاباته فقط، بلا أي مفتاح) */
   function encodeAtt(att) {
     var a = {}; Object.keys(att.ans || {}).forEach(function (k) { if (String(att.ans[k]).trim()) a[k] = att.ans[k]; });
-    var bytes = new TextEncoder().encode(JSON.stringify({ v: 1, mobile:att.mobile,n: att.name, e: att.exam, t: att.ts, a: a })), bin = '';
+    var bytes = new TextEncoder().encode(JSON.stringify({ v: 1, mobile:att.mobile, mathRevision:att.mathRevision, n: att.name, e: att.exam, t: att.ts, a: a })), bin = '';
     for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
     return btoa(bin);
   }
@@ -407,9 +412,10 @@
     var o = JSON.parse(new TextDecoder().decode(b64d(String(code).replace(/\s+/g, ''))));
     if (!o || o.v !== 1 || !examById(o.e) || typeof o.a !== 'object') throw new Error('bad');
     var a = {}; Object.keys(o.a).slice(0, 400).forEach(function (k) { a[String(k).slice(0, 20)] = String(o.a[k]).slice(0, 2000); });
-    return { mobile:o.mobile,name: String(o.n || '').slice(0, 60), exam: o.e, ts: String(o.t || ''), ans: a, self: {}, man: {} };
+    return { mobile:o.mobile, mathRevision:o.mathRevision===2?2:undefined, name: String(o.n || '').slice(0, 60), exam: o.e, ts: String(o.t || ''), ans: a, self: {}, man: {} };
   }
   function ansText(it, att) {
+    it = attemptItem(it, att);
     var a = att.ans || {}, v = a[it.id] || '';
     if (it.type === 'mcq') { var o = it.options.filter(function (x) { return x.k === v; })[0]; return o ? o.k + ' - ' + o.t : '(بلا إجابة)'; }
     if (it.type === 'cells') return it.labels.map(function (l, i) { return (a[it.id + '.' + i] || '—'); }).join(' | ');
@@ -418,7 +424,7 @@
   }
   function submitText(att, ex) {
     var t = 'إجابات الطالب: ' + att.name + '\nالنموذج ' + exNum(ex) + ' - الرياضيات السادس الابتدائي\n\n';
-    itemsOf(ex).forEach(function (it) { t += idLabel(it.id) + ') ' + String(it.text || '').replace(/\s+/g, ' ').slice(0, 70) + '\n   إجابة الطالب: ' + ansText(it, att) + '\n'; });
+    itemsOf(ex).forEach(function (it) { it = attemptItem(it, att); t += idLabel(it.id) + ') ' + String(it.text || '').replace(/\s+/g, ' ').slice(0, 70) + '\n   إجابة الطالب: ' + ansText(it, att) + '\n'; });
     t += '\n--- رمز الإجابات (للمشرف: الصقه في قسم «المشرف» بعد إدخال الرقم السري ليظهر التصحيح) ---\n' + encodeAtt(att) + '\n';
     return t;
   }
@@ -431,6 +437,7 @@
     t += '\nالأسئلة التي أخطأ فيها:\n';
     itemsOf(ex).forEach(function (it) {
       var bad = units(ex).filter(function (u) { return u.item === it && r.g[u.uid] === 0; }).length; if (!bad) return;
+      it = attemptItem(it, att);
       var k = it.k, right = it.type === 'mcq' ? (it.options.filter(function (o) { return o.k === k.a; })[0] || {}).t : it.type === 'match' ? it.rows.map(function (rw, i) { return ar(rw.n) + '←' + k.a[i]; }).join('  ') : it.type === 'cells' ? k.a.join(' | ') : k.a;
       t += '\n' + idLabel(it.id) + ') ' + String(it.text || '').replace(/\s+/g, ' ').slice(0, 90) + '\n   إجابته: ' + ansText(it, att) + '\n   الصحيحة: ' + (it.type === 'mcq' ? k.a + ' - ' : '') + right + (k.ex && typeof k.ex === 'string' ? '\n   الشرح: ' + k.ex : '') + (it.pg ? '\n   المصدر: ' + pgText(Array.isArray(it.pg) ? it.pg.join('، ') : it.pg) : '') + '\n';
     });
@@ -518,7 +525,8 @@
 
   /* att == null: وضع «الإجابات» (الإجابة الصحيحة فقط). */
   function reviewItem(ex, it, att, r) {
-    if(att&&!att.mobile&&it.original)it=it.original;var k = it.k, a = att ? att.ans : {}, us = units(ex).filter(function (u) { return u.item === it; });
+    var us = units(ex).filter(function (u) { return u.item === it; });
+    it = attemptItem(it, att); var k = it.k, a = att ? att.ans : {};
     var st = 'q';
     if (att) { var gs = us.map(function (u) { return r.g[u.uid]; }); st += gs.indexOf(0) >= 0 ? ' bad' : gs.indexOf(null) >= 0 ? '' : ' good'; }
     var h = '<div class="' + st + '">' + head(ex, it);
@@ -741,7 +749,7 @@
       return;
     }
     var old = attFor(c.name, c.id); if (old) ATT.splice(ATT.indexOf(old), 1);
-    save(c.key,null);for(const i of itemsOf(ex))try{localStorage.removeItem("ink"+c.run+":"+i.id)}catch{};ATT.push({ mobile:true,name: c.name, exam: c.id, ts: new Date().toISOString(), ans: c.ans, self: {}, man: {} });
+    save(c.key,null);for(const i of itemsOf(ex))try{localStorage.removeItem("ink"+c.run+":"+i.id)}catch{};ATT.push({ mobile:true, mathRevision:c.mathRevision, name: c.name, exam: c.id, ts: new Date().toISOString(), ans: c.ans, self: {}, man: {} });
     S.cur = null; S.resId = c.id; S.view = KEYS_OK ? 'result' : 'sent'; S.rf = 'bad'; persist(); render(false);
   }
   function sendMail(kind) {
@@ -818,7 +826,7 @@
   });
 
   function start(d) {
-    if (d && d.S) { S = d.S; if (d.ATT) ATT = d.ATT; }
+    if (d && d.S) { S = d.S; if (d.ATT) ATT = d.ATT; if(S.cur?.key) upgradeDraft(S.cur); }
     var h = location.hash.replace('#', ''); if (['questions', 'answers', 'report', 'supervisor'].indexOf(h) >= 0) S.tab = h;
     render(false);
   }
@@ -826,20 +834,40 @@ const url=new URL(location.href),target=url.searchParams.get('model'),draft=STOR
 let mail='',timer;
 function read(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}}
 function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{if(!$('#warn'))document.body.insertAdjacentHTML('afterbegin','<div id="warn">تعذر حفظ التقدم على الجهاز</div>')}}
+function adaptItem(source,q){
+ return {...source,type:'mcq',options:q[0].map((t,j)=>({t,k:'أبج'[j]})),k:{...source.k,a:q[1],ex:q[3]||source.k.a+'\n'+source.k.ex},text:source.text+(q[2]?'\n'+q[2]:''),adapted:true}
+}
 function initMobile(){
  for(const ex of EX)for(const s of ex.sections)for(const p of s.parts)for(const it of p.items){
   it.group=p.image;let q=window.picks[ex.id+':'+it.id];if(!q)continue;
-  it.original={...it};it.type='mcq';it.options=q[0].map((t,j)=>({t,k:'أبج'[j]}));it.k={...it.k,a:q[1],ex:it.k.a+'\n'+it.k.ex};if(q[2])it.text+='\n'+q[2];it.adapted=true
+  let original={...it};Object.assign(it,adaptItem(original,q),{original});
+  if(q[4])it.previousAdaptation=adaptItem(original,q[4])
  }
+}
+// Keep completed attempts on their original choices. Only the two changed items
+// need to be answered again when resuming an older unfinished model 03.
+function upgradeDraft(c){
+ if(c.mathRevision===2)return;
+ c.mathRevision=2;
+ let affected=false;
+ if(c.id==='03'){
+  for(const id of ['2-2','2-4']){
+   if(c.ans[id]){delete c.ans[id];c.flags[id]=true;affected=true}
+   delete c.help[id]
+  }
+  if(affected)c.pos=Math.min(c.pos,20)
+ }
+ save(c.key,c);
+ if(affected)alert('تم تحديث السؤالين ٢١ و٢٣. أعد الإجابة عنهما؛ بقية إجاباتك محفوظة.')
 }
 function btn(a,t){return '<button type="button" class="mb" data-m="'+a+'">'+t+'</button>'}
 function extra(ex){return '<div class="extras">'+btn('files'+ex.id,'تحميل وطباعة • QR')+'</div>'}
 function begin(id,name){
  let k=draft+id+name, c=read(k);
  if(!c||(!confirm('توجد محاولة محفوظة. هل تتابع من آخر سؤال؟')&&confirm('هل تريد حذف المحاولة المحفوظة والبدء من جديد؟'))){
- c={id,name,pos:0,ans:{},flags:{},help:{},key:k,run:Date.now(),end:$('#mode').value==='timed'?Date.now()+60000*Number($('#mins').value):0};save(k,c)
+ c={id,name,mathRevision:2,pos:0,ans:{},flags:{},help:{},key:k,run:Date.now(),end:$('#mode').value==='timed'?Date.now()+60000*Number($('#mins').value):0};save(k,c)
  }
- S.cur=c
+ upgradeDraft(c);S.cur=c
 }
 function move(pos){
  const c=S.cur;c.pos=Math.max(0,Math.min(itemsOf(examById(c.id)).length-1,pos));save(c.key,c);render(false)
