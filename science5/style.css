@@ -90,3 +90,9 @@ table.t th{background:var(--pri-l);color:var(--pri-d)}
 .flag.out{background:#fff1cc;color:#8a4b00}
 .tw{overflow-x:auto;max-width:100%}.tw .t{min-width:100%}
 a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+
+.pic{margin-top:10px;padding-top:8px;border-top:1px dashed #cfd8d3}
+.thumbs{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.th{position:relative;display:inline-block}
+.th img{width:96px;height:96px;object-fit:cover;border-radius:10px;border:1px solid #cfd8d3}
+.th button{position:absolute;top:2px;left:2px;min-height:28px;padding:0 8px;font-size:14px}

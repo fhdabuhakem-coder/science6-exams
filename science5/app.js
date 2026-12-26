@@ -2,13 +2,15 @@
 (function () {
   'use strict';
   var EX = window.EXAMS || [];
+  var VEX = [];
+  (function () { var full = EX.filter(function (e) { return e.id === '14'; })[0]; if (full) full.sections.forEach(function (s, i) { VEX.push({ id: '14s' + (i + 1), kid: '14', virtual: true, title: 'الاختبار الشامل - ' + s.title.split(':')[0], official: false, note: full.note, sections: [s] }); }); })();
   var STORE = 'sci5-exams-v1';
   var CFG = window.CONFIG || {};
   var KEYS_OK = false, LOCKED = false, FAILS = 0, REV = null;
   function mergeKeys(K) {
-    EX.forEach(function (ex) {
+    EX.concat(VEX).forEach(function (ex) {
       ex.sections.forEach(function (s) { s.parts.forEach(function (p) { p.items.forEach(function (it) {
-        var r = K[ex.id] && K[ex.id][it.id]; if (r) { it.k = r.k; it.pg = r.pg; }
+        var r = K[ex.kid || ex.id] && K[ex.kid || ex.id][it.id]; if (r) { it.k = r.k; it.pg = r.pg; }
       }); }); });
     });
     UC = {}; KEYS_OK = true;
@@ -61,7 +63,7 @@
   }
   function pgText(pg) { return pg == null ? '' : (/خارج/.test(String(pg)) ? 'خارج المقرر' : 'ص ' + ar(String(pg).replace(/\s*[-–]\s*/g, '–'))); }
   function lessonById(id) { for (var i = 0; i < LES.length; i++) if (LES[i].id === id) return LES[i]; return id === 'out' ? OUT : NA; }
-  function examById(id) { for (var i = 0; i < EX.length; i++) if (EX[i].id === id) return EX[i]; return null; }
+  function examById(id) { var L = EX.concat(VEX); for (var i = 0; i < L.length; i++) if (L[i].id === id) return L[i]; return null; }
   function exName(ex) { return parseInt(ex.id, 10) > 13 ? ex.title : 'النموذج ' + ar(parseInt(ex.id, 10)); }
   function exNum(ex) { return ar(parseInt(ex.id, 10)); }
 
@@ -190,7 +192,7 @@
   var ATT = [];
   try { ATT = JSON.parse(localStorage.getItem(STORE) || '[]') || []; S.name = localStorage.getItem(STORE + '-name') || ''; } catch (e) { ATT = []; }
   function persist() {
-    try { localStorage.setItem(STORE, JSON.stringify(ATT)); localStorage.setItem(STORE + '-name', S.name || ''); } catch (e) { /* التخزين غير متاح */ }
+    try { localStorage.setItem(STORE, JSON.stringify(ATT, function (k, v) { return k === 'pics' ? undefined : v; })); localStorage.setItem(STORE + '-name', S.name || ''); } catch (e) { /* التخزين غير متاح */ }
     snap();
   }
   function snap() { try { if (window.claude && window.claude.hot) window.claude.hot.snapshot(function () { return { S: S, ATT: ATT }; }); } catch (e) { /* لا شيء */ } }
@@ -198,7 +200,7 @@
   function names() { var n = []; ATT.forEach(function (a) { if (n.indexOf(a.name) < 0) n.push(a.name); }); return n; }
 
   /* ---------- عرض السؤال ---------- */
-  function imgTag(ex, name) { return name ? '<img class="fig" alt="شكل السؤال" src="img/e' + esc(ex.id) + '/' + esc(name) + '">' : ''; }
+  function imgTag(ex, name) { return name ? '<img class="fig" alt="شكل السؤال" src="img/e' + esc(ex.kid || ex.id) + '/' + esc(name) + '">' : ''; }
   function tableTag(t) {
     if (!t) return '';
     var hd = t.head ? '<tr>' + t.head.map(function (c) { return '<th>' + esc(c) + '</th>'; }).join('') + '</tr>' : '';
@@ -243,8 +245,14 @@
             '<option value="لا يوجد"' + (cur === 'لا يوجد' ? ' selected' : '') + '>لا يوجد</option></select></td></tr>';
         }).join('') + '</table>';
     }
-    return h + '</div>';
+    return h + picBlock(it) + '</div>';
   }
+  function picBlock(it) {
+    if (it.type === 'mcq' || it.type === 'tf' || it.type === 'match') return '';
+    var id = it.id, ps = (S.cur && S.cur.pics && S.cur.pics[id]) || [];
+    return '<div class="pic"><label class="btn alt sm" style="cursor:pointer">📷 صوّر إجابتك<input type="file" accept="image/*" capture="environment" multiple hidden data-pic="' + esc(id) + '"></label> <span class="muted">اكتب على ورقة (إملاء، خط، رسم، شرح) ثم صوّرها وأرفقها</span><div class="thumbs" id="th-' + esc(id) + '">' + thumbs(id, ps) + '</div></div>';
+  }
+  function thumbs(id, ps) { return ps.map(function (d, i) { return '<span class="th"><img src="' + d + '" alt="صورة الإجابة"><button class="btn alt sm" data-act="rmpic" data-id="' + esc(id) + '" data-i="' + i + '" aria-label="حذف الصورة">✕</button></span>'; }).join(''); }
   function answeredCount(ex, ans) {
     var n = 0; units(ex).forEach(function (u) { if (String(ans[u.item.type === 'match' || u.item.type === 'cells' ? u.uid : u.item.id] || '').trim()) n++; });
     return n;
@@ -316,9 +324,22 @@
   }
 
   /* ---------- الشاشات ---------- */
+  function b64u(s) { var b = new TextEncoder().encode(s), r = ''; for (var i = 0; i < b.length; i++) r += String.fromCharCode(b[i]); return btoa(r).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function unb64u(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; var r = atob(s), b = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) b[i] = r.charCodeAt(i); return new TextDecoder().decode(b); }
+  function maskMail(m) { var i = String(m).indexOf('@'); return i < 2 ? m : m.slice(0, 1) + '***' + m.slice(i); }
+  function linkCard() {
+    var opts = '<optgroup label="النماذج">' + EX.filter(function (e) { return e.id !== '14'; }).map(function (e) { return '<option value="' + e.id + '">' + esc(exName(e)) + '</option>'; }).join('') + '</optgroup>' +
+      '<optgroup label="الاختبار الشامل بلا مكرر">' + EX.filter(function (e) { return e.id === '14'; }).map(function (e) { return '<option value="14">كل الفصول</option>'; }).join('') + VEX.map(function (e) { return '<option value="' + e.id + '">' + esc(e.title.replace('الاختبار الشامل - ', '')) + ' فقط</option>'; }).join('') + '</optgroup>';
+    return '<div class="card"><h3>إنشاء رابط نموذج للطالب</h3><div class="muted">للمشرف أو المعلم أو ولي الأمر: اكتب بريدك واختر النموذج أو الفصل، فيظهر رابط تعطيه للطالب. عند إنهائه تصلك إجاباته وصور ما كتبه.</div>' +
+      '<label for="lk-mail">بريدك الإلكتروني</label><input type="text" inputmode="email" dir="ltr" id="lk-mail" placeholder="name@example.com" autocomplete="off">' +
+      '<label for="lk-ex">النموذج</label><select id="lk-ex">' + opts + '</select>' +
+      '<div class="row" style="margin-top:8px"><button class="btn sm" data-act="mklink">إنشاء الرابط</button></div><div id="lk-out"></div>' +
+      '<div class="muted">البريد يُوضع داخل الرابط نفسه فقط، ولا يُحفظ في أي خادم ولا في هذا المتصفح. من يملك الرابط يستطيع رؤية البريد.</div></div>';
+  }
   function homeView() {
     var h = '<h2>قسم الأسئلة</h2><div class="card"><label for="nm"><b>اسم الطالب</b></label><input type="text" id="nm" value="' + esc(S.name) + '" placeholder="اكتب اسمك هنا" autocomplete="name"><div class="muted">يُحفظ الاسم والنتائج في هذا المتصفح فقط، ولا تُرسل إلى أي جهة.</div><div id="nmerr" class="note" hidden>اكتب اسم الطالب أولاً ثم اختر النموذج.</div></div>';
-    h += '<div class="grid">' + EX.map(function (ex) {
+    if (S.link) h += '<div class="card hero"><b>هذا النموذج أُرسل إليك للحل</b><div class="muted">عند الإنهاء ترسل إجاباتك إلى ' + esc(maskMail(S.link.to)) + '. اكتب اسمك ثم ابدأ.</div></div>'; else h += linkCard();
+    h += '<div class="grid">' + (S.link ? [examById(S.link.ex)].filter(Boolean) : EX).map(function (ex) {
       var us = units(ex).length, att = S.name ? attFor(S.name, ex.id) : null, rs = att && KEYS_OK ? result(ex, att) : null;
       return '<div class="card exc"><div class="nm">' + exName(ex) + (ex.official ? '<span class="chip ok">مفتاح رسمي</span>' : '<span class="chip warn">إجابات مقترحة</span>') + '</div>' +
         '<div class="muted">' + ar(us) + ' بنداً للتصحيح</div>' + (ex.note ? '<div class="muted" style="margin-top:4px">' + esc(ex.note) + '</div>' : '') +
@@ -326,7 +347,7 @@
         '<div class="row"><button class="btn sm" data-act="start" data-ex="' + ex.id + '">' + (rs ? 'أعد الحل' : 'ابدأ الحل') + '</button>' +
         (att ? '<button class="btn alt sm" data-act="viewres" data-ex="' + ex.id + '">' + (KEYS_OK ? 'عرض النتيجة' : 'إرسال الإجابات') + '</button>' : '') + '</div></div>';
     }).join('') + '</div>';
-    h += '<h2 style="margin-top:22px">تحميل ملفات Word</h2><div class="card"><div class="muted">كل نموذج في ملفين: الأسئلة والإجابة. يمكن طباعتها أو فتحها في Word.</div><div class="grid" style="margin-top:8px">' + EX.map(function (ex) {
+    if (!S.link) h += '<h2 style="margin-top:22px">تحميل ملفات Word</h2><div class="card"><div class="muted">كل نموذج في ملفين: الأسئلة والإجابة. يمكن طباعتها أو فتحها في Word.</div><div class="grid" style="margin-top:8px">' + EX.map(function (ex) {
       var n = ('0' + parseInt(ex.id, 10)).slice(-2), nm = 'اختبار علوم الخامس ف1 - ' + exName(ex);
       return '<div class="card exc"><div class="nm">' + exName(ex) + '</div><div class="row"><a class="btn sm" href="downloads/sci5-' + n + '-q.docx" download="' + nm + ' - نموذج الأسئلة.docx">الأسئلة</a><a class="btn alt sm" href="downloads/sci5-' + n + '-a.docx" download="' + nm + ' - نموذج الإجابة.docx">الإجابة</a></div></div>';
     }).join('') + '</div><div style="margin-top:10px"><a class="btn sm" href="downloads/sci5-all-word-files.zip" download="علوم الخامس - كل ملفات Word.zip">تحميل الكل (ملف مضغوط)</a></div></div>';
@@ -356,7 +377,7 @@
   }
   function sendPanel(kind) {
     return '<div class="card"><h3>' + (kind === 'submit' ? 'إرسال إجاباتي إلى المشرف' : 'إرسال النتيجة والتصحيح بالبريد') + '</h3>' +
-      '<label for="mailto">البريد الإلكتروني للمستلم</label><input type="text" inputmode="email" dir="ltr" id="mailto" placeholder="name@example.com" autocomplete="off">' +
+      '<label for="mailto">البريد الإلكتروني للمستلم</label><input type="text" inputmode="email" dir="ltr" id="mailto" placeholder="name@example.com" autocomplete="off" value="' + esc(S.link ? S.link.to : '') + '">' +
       '<div class="muted">يُستخدم العنوان لهذه الرسالة فقط، ولا يُحفظ في الصفحة ولا في أي مكان.</div>' +
       '<div class="row" style="margin-top:8px"><button class="btn" data-act="mail" data-kind="' + kind + '">إرسال</button></div><div id="mst" role="status"></div></div>';
   }
@@ -502,8 +523,18 @@
       return;
     }
     var old = attFor(c.name, c.id); if (old) ATT.splice(ATT.indexOf(old), 1);
-    ATT.push({ name: c.name, exam: c.id, ts: new Date().toISOString(), ans: c.ans, self: {}, man: {} });
+    ATT.push({ name: c.name, exam: c.id, ts: new Date().toISOString(), ans: c.ans, pics: c.pics || {}, self: {}, man: {} });
     S.cur = null; S.resId = c.id; S.view = KEYS_OK ? 'result' : 'sent'; S.rf = 'bad'; persist(); render(false);
+  }
+  function picList(att) { var o = []; Object.keys(att.pics || {}).forEach(function (id) { att.pics[id].forEach(function (d, i) { o.push({ name: 'سؤال-' + id + '-' + (i + 1) + '.jpg', id: id, data: d }); }); }); return o; }
+  function dataFile(x) { var b = atob(x.data.split(',')[1]), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new File([u], x.name, { type: 'image/jpeg' }); }
+  function shrink(file, cb) {
+    var r = new FileReader(); r.onload = function () {
+      var im = new Image(); im.onload = function () {
+        var m = 1200, s = Math.min(1, m / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * s); c.height = Math.round(im.height * s);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); cb(c.toDataURL('image/jpeg', 0.72));
+      }; im.onerror = function () { cb(null); }; im.src = r.result;
+    }; r.onerror = function () { cb(null); }; r.readAsDataURL(file);
   }
   function sendMail(kind) {
     var st = $('#mst'), to = (($('#mailto') || {}).value || '').trim();
@@ -511,12 +542,21 @@
     var att = kind === 'submit' ? attFor(S.name, S.resId) : curAtt(), ex = examById(att.exam);
     var text = kind === 'submit' ? submitText(att, ex) : resultText(att, ex, result(ex, att));
     var subject = (kind === 'submit' ? 'إجابات الطالب ' : 'نتيجة الطالب ') + att.name + ' - ' + exName(ex);
+    var imgs = kind === 'submit' ? picList(att) : [];
+    if (imgs.length) text += '\nصور مرفقة (' + ar(imgs.length) + '): ' + imgs.map(function (x) { return x.name; }).join('، ') + '\n';
     function fallback(msg) {
-      st.innerHTML = '<div class="note">' + msg + '</div><textarea readonly id="mtext" style="font-size:14px;min-height:140px">' + esc(text) + '</textarea><div class="row" style="margin-top:6px"><button class="btn alt sm" data-act="copymail">نسخ الرسالة</button><a class="btn alt sm" style="text-decoration:none;display:inline-flex;align-items:center" href="mailto:' + encodeURIComponent(to).replace('%40', '@') + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(text.slice(0, 1500)) + '">فتح تطبيق البريد</a></div><div class="muted">المرسل إليه: <span dir="ltr">' + esc(to) + '</span></div>';
+      var dl = imgs.length ? '<div class="note">الصور: حمّلها وأرفقها بالرسالة يدوياً (هذه النسخة لا ترسل الصور تلقائياً).<br>' + imgs.map(function (x) { return '<a download="' + esc(x.name) + '" href="' + x.data + '">' + esc(x.name) + '</a>'; }).join(' | ') + '</div>' : '';
+      st.innerHTML = dl + '<div class="note">' + msg + '</div><textarea readonly id="mtext" style="font-size:14px;min-height:140px">' + esc(text) + '</textarea><div class="row" style="margin-top:6px"><button class="btn alt sm" data-act="copymail">نسخ الرسالة</button><a class="btn alt sm" style="text-decoration:none;display:inline-flex;align-items:center" href="mailto:' + encodeURIComponent(to).replace('%40', '@') + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(text.slice(0, 1500)) + '">فتح تطبيق البريد</a></div><div class="muted">المرسل إليه: <span dir="ltr">' + esc(to) + '</span></div>';
+    }
+    if (!CFG.MAIL_ENDPOINT && imgs.length && navigator.canShare) {
+      try {
+        var files = [new File([text], 'إجابات-الطالب.txt', { type: 'text/plain' })].concat(imgs.map(function (x) { return dataFile(x); }));
+        if (navigator.canShare({ files: files })) { navigator.share({ files: files, title: subject, text: 'اختر تطبيق البريد وأرسلها إلى ' + to }).then(function () { st.innerHTML = '<div class="tip good">تم فتح المشاركة. اختر البريد وأرسل إلى ' + esc(to) + '.</div>'; }, function () { fallback('أُلغيت المشاركة. يمكنك المحاولة مرة أخرى أو النسخ يدوياً.'); }); return; }
+      } catch (er9) { /* ننتقل للنسخ اليدوي */ }
     }
     if (!CFG.MAIL_ENDPOINT) { fallback('الإرسال المباشر غير مفعّل في هذه النسخة. انسخ الرسالة وأرسلها بنفسك (أو افتح تطبيق البريد).'); return; }
     st.innerHTML = '<div class="note">جارٍ الإرسال…</div>';
-    fetch(CFG.MAIL_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ to: to, subject: subject, text: text }) })
+    fetch(CFG.MAIL_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ to: to, subject: subject, text: text, images: imgs.map(function (x) { return { name: x.name, b64: x.data.split(',')[1] }; }) }) })
       .then(function (r) { return r.json(); })
       .then(function (j) { if (j && j.ok) { st.innerHTML = '<div class="tip good">تم الإرسال. لم يُحفظ البريد في أي مكان.</div>'; var m = $('#mailto'); if (m) m.value = ''; } else fallback('تعذّر الإرسال' + (j && j.err ? ' (' + esc(j.err) + ')' : '') + '. يمكنك نسخ الرسالة وإرسالها يدوياً.'); })
       .catch(function () { fallback('تعذّر الاتصال بخدمة البريد. يمكنك نسخ الرسالة وإرسالها يدوياً.'); });
@@ -528,7 +568,7 @@
     if (a === 'start') {
       var nm = (($('#nm') || {}).value || '').trim(); S.name = nm;
       if (!nm) { var er = $('#nmerr'); if (er) er.hidden = false; var inp = $('#nm'); if (inp) inp.focus(); return; }
-      S.cur = { id: t.dataset.ex, name: nm, ans: {} }; S.view = null; persist(); render(false);
+      S.cur = { id: t.dataset.ex, name: nm, ans: {}, pics: {} }; S.view = null; persist(); render(false);
     } else if (a === 'home') { S.cur = null; S.view = null; REV = null; render(false); }
     else if (a === 'back') { render(true); }
     else if (a === 'finish') finish(!!t.dataset.force);
@@ -558,10 +598,32 @@
       try { navigator.clipboard.writeText(cb.value).then(function () { cm.textContent = 'تم نسخ الرمز.'; }, function () { cm.textContent = 'حدّد الرمز وانسخه يدوياً.'; }); } catch (er4) { cm.textContent = 'حدّد الرمز وانسخه يدوياً.'; }
     } else if (a === 'mail') {
       sendMail(t.dataset.kind);
+    } else if (a === 'mklink') {
+      var lm = (($('#lk-mail') || {}).value || '').trim(), lo = $('#lk-out');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(lm)) { lo.innerHTML = '<div class="note">اكتب بريداً إلكترونياً صحيحاً.</div>'; return; }
+      var url = location.href.split('#')[0] + '#go=' + $('#lk-ex').value + '&to=' + b64u(lm);
+      lo.innerHTML = '<div class="tip good">الرابط جاهز. أرسله للطالب:</div><textarea readonly id="lk-url" dir="ltr" style="min-height:90px;font-size:13px">' + esc(url) + '</textarea><button class="btn alt sm" data-act="cplk">نسخ الرابط</button> <span id="lk-m" class="muted"></span>';
+    } else if (a === 'cplk') {
+      var lu = $('#lk-url'); lu.select(); try { navigator.clipboard.writeText(lu.value).then(function () { $('#lk-m').textContent = 'تم نسخ الرابط.'; }); } catch (er6) { $('#lk-m').textContent = 'حدّد الرابط وانسخه يدوياً.'; }
+    } else if (a === 'rmpic') {
+      var pc = S.cur && S.cur.pics && S.cur.pics[t.dataset.id]; if (pc) { pc.splice(+t.dataset.i, 1); if (!pc.length && S.cur.ans[t.dataset.id] === PICMARK) S.cur.ans[t.dataset.id] = ''; var th = $('#th-' + t.dataset.id); if (th) th.innerHTML = thumbs(t.dataset.id, pc); updateProg(); }
     } else if (a === 'clear2') {
       ATT = ATT.filter(function (x) { return x.name !== S.rn; }); S.rn = ''; persist(); render(false);
     }
   });
+  var PICMARK = '(إجابة مصوّرة - انظر الصورة المرفقة)';
+  function onPick(el) {
+    var id = el.dataset.pic, c = S.cur; if (!c) return; c.pics = c.pics || {}; var list = c.pics[id] = c.pics[id] || [], files = Array.prototype.slice.call(el.files || []).slice(0, 4), left = files.length;
+    var th = $('#th-' + id); if (th) th.insertAdjacentHTML('beforeend', '<span class="muted">جارٍ تجهيز الصورة…</span>');
+    files.forEach(function (f) { shrink(f, function (d) {
+      if (d && list.length < 6) list.push(d);
+      if (--left === 0) {
+        var it = null; itemsOf(examById(c.id)).forEach(function (x) { if (x.id === id) it = x; });
+        if (it && it.type === 'text' && list.length && !String(c.ans[id] || '').trim()) c.ans[id] = PICMARK;
+        var th2 = $('#th-' + id); if (th2) th2.innerHTML = thumbs(id, list); updateProg(); el.value = '';
+      }
+    }); });
+  }
   function onInput(e) {
     var el = e.target, id = el.dataset && el.dataset.id; if (!id) return;
     if (S.cur) { S.cur.ans[id] = el.value; updateProg(); snap(); }
@@ -572,6 +634,7 @@
     if (el.id === 'alf') { S.alf = el.value; render(false); }
     else if (el.id === 'rn') { S.rn = el.value; render(false); }
     else if (el.id === 'nm') { S.name = el.value.trim(); persist(); }
+    else if (el.dataset && el.dataset.pic) onPick(el);
     else onInput(e);
   });
   window.addEventListener('hashchange', function () {
@@ -581,6 +644,10 @@
   function start(d) {
     if (d && d.S) { S = d.S; if (d.ATT) ATT = d.ATT; }
     var h = location.hash.replace('#', ''); if (['questions', 'answers', 'report', 'supervisor'].indexOf(h) >= 0) S.tab = h;
+    try {
+      var mm = /^go=([^&]+)&to=([A-Za-z0-9_-]+)$/.exec(h);
+      if (mm && examById(mm[1])) { var to = unb64u(mm[2]); if (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(to)) { S.link = { ex: mm[1], to: to }; S.tab = 'questions'; } }
+    } catch (er7) { /* رابط غير صالح: يُتجاهل */ }
     render(false);
   }
   if (window.KEYS) mergeKeys(window.KEYS); else if (window.LOCK) LOCKED = true;
