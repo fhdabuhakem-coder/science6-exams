@@ -89,3 +89,4 @@ table.t th{background:var(--pri-l);color:var(--pri-d)}
 .flag.dup{background:#fdecea;color:#c00000}
 .flag.out{background:#fff1cc;color:#8a4b00}
 .tw{overflow-x:auto;max-width:100%}.tw .t{min-width:100%}
+a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
