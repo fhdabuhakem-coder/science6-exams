@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نماذج الاختبارات - من الأول الابتدائي إلى الثالث الثانوي</title>
+<meta name="claude:search" content="صفحة رئيسية لنماذج الاختبارات بالعربية حسب الصف والمادة: نماذج أسئلة ونماذج إجابة بشرح، وحل الطالب، ورابط يصنعه المشرف أو المعلم أو ولي الأمر للطالب، وتحميل ملفات Word.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap">
+<link rel="stylesheet" href="../science5/style.css">
+<style>
+.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.tile{display:block;text-decoration:none;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:var(--r);padding:14px 10px;text-align:center;font-weight:700;cursor:pointer;font:inherit;font-weight:700}
+.tile.on{border-color:var(--pri);background:var(--pri-l);color:var(--pri-d)}
+.tile.off{opacity:.55}
+.tile small{display:block;font-weight:400;color:var(--mute);font-size:14px}
+.stage{margin:14px 0 6px;color:var(--pri-d);font-weight:800;font-size:19px}
+.crumb{font-size:15px;margin-bottom:8px}.crumb a{color:var(--pri-d)}
+a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+</style>
+</head>
+<body>
+<div class="top"><div class="bism">بسم الله الرحمن الرحيم</div><div class="ttl">نماذج الاختبارات</div><div class="sub">من الصف الأول الابتدائي إلى الثالث الثانوي</div></div>
+<main class="wrap" id="app"></main>
+<script src="config.js"></script>
+<script>
+(function(){
+  'use strict';
+  var HUB=window.HUB||{drive:{}};
+  var STAGES=[['المرحلة الابتدائية',['الأول','الثاني','الثالث','الرابع','الخامس','السادس'],'الابتدائي'],['المرحلة المتوسطة',['الأول','الثاني','الثالث'],'المتوسط'],['المرحلة الثانوية',['الأول','الثاني','الثالث'],'الثانوي']];
+  var GRADES=[];STAGES.forEach(function(s){s[1].forEach(function(n){GRADES.push({id:'g'+(GRADES.length+1),name:'الصف '+n+' '+s[2],stage:s[0]});});});
+  var SUBJ={
+    g5:[{id:'sci',name:'العلوم',term:'الفصل الدراسي الأول ١٤٤٨هـ',app:'../science5/',count:'١٣ نموذجاً + اختبار شامل بلا مكرر',zip:'../science5/downloads/sci5-all-word-files.zip',link:true}],
+    g6:[{id:'sci',name:'العلوم',term:'الفصل الدراسي الأول ١٤٤٧هـ',app:'../'},{id:'math',name:'الرياضيات',term:'الفصل الدراسي الأول ١٤٤٧هـ',app:'../math/'}]
+  };
+  var MODELS={'g5-sci':[["01", "النموذج 1"], ["02", "النموذج 2"], ["03", "النموذج 3"], ["04", "النموذج 4"], ["05", "النموذج 5"], ["06", "النموذج 6"], ["07", "النموذج 7"], ["08", "النموذج 8"], ["09", "النموذج 9"], ["10", "النموذج 10"], ["11", "النموذج 11"], ["12", "النموذج 12"], ["13", "النموذج 13"], ["14", "الاختبار الشامل بلا مكرر (كل الفصول)"], ["14s1", "الاختبار الشامل - الفصل الأول فقط"], ["14s2", "الاختبار الشامل - الفصل الثاني فقط"], ["14s3", "الاختبار الشامل - الفصل الثالث فقط"], ["14s4", "الاختبار الشامل - الفصل الرابع فقط"], ["14s5", "الاختبار الشامل - الفصل الخامس فقط"], ["14s6", "الاختبار الشامل - الفصل السادس فقط"]]};
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function b64u(s){var b=new TextEncoder().encode(s),r='';for(var i=0;i<b.length;i++)r+=String.fromCharCode(b[i]);return btoa(r).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
+  var app=document.getElementById('app');
+  function gradeById(id){return GRADES.filter(function(g){return g.id===id;})[0];}
+  function home(){
+    var h='<h2>اختر الصف</h2>',i=0;
+    STAGES.forEach(function(s){h+='<div class="stage">'+s[0]+'</div><div class="grid2">';s[1].forEach(function(){var g=GRADES[i++],has=SUBJ[g.id];h+='<a class="tile '+(has?'on':'off')+'" href="#/'+g.id+'">'+g.name.replace('الصف ','')+'<small>'+(has?SUBJ[g.id].length+(SUBJ[g.id].length>1?' مواد':' مادة'):'قريباً')+'</small></a>';});h+='</div>';});
+    h+='<div class="card" style="margin-top:16px"><div class="muted">تُضاف المواد والنماذج تدريجياً. الفصل الدراسي الأول للصفين الخامس والسادس أولاً، ثم بقية الصفوف.</div></div>';
+    return h;
+  }
+  function grade(gid){
+    var g=gradeById(gid); if(!g)return home();
+    var h='<div class="crumb"><a href="#/">الصفوف</a> › '+g.name+'</div><h2>'+g.name+'</h2>',ss=SUBJ[gid];
+    if(!ss)return h+'<div class="card"><div class="empty">لم تُضف مواد لهذا الصف بعد.</div></div>';
+    h+='<div class="grid2">'+ss.map(function(s){return '<a class="tile on" href="#/'+gid+'/'+s.id+'">'+s.name+'<small>'+s.term+'</small></a>';}).join('')+'</div>';
+    return h;
+  }
+  function subject(gid,sid){
+    var g=gradeById(gid),s=(SUBJ[gid]||[]).filter(function(x){return x.id===sid;})[0]; if(!g||!s)return home();
+    var key=gid+'-'+sid,drive=(HUB.drive||{})[key],dl=drive||s.zip;
+    var h='<div class="crumb"><a href="#/">الصفوف</a> › <a href="#/'+gid+'">'+g.name+'</a> › '+s.name+'</div><h2>'+s.name+' - '+g.name+'</h2><div class="muted" style="margin-bottom:10px">'+s.term+(s.count?' · '+s.count:'')+'</div>';
+    if(dl)h+='<div class="card"><h3>تحميل ملفات Word</h3><div class="muted">'+(drive?'ملفات النماذج على Google Drive.':'كل النماذج (أسئلة وإجابة) في ملف مضغوط.')+'</div><div style="margin-top:8px"><a class="btn sm" href="'+esc(dl)+'" '+(drive?'target="_blank" rel="noopener"':'download')+'>'+(drive?'فتح المجلد على Google Drive':'تحميل الكل')+'</a></div></div>';
+    h+='<div class="acts"><a class="btn" href="'+s.app+'#questions">نماذج الأسئلة</a><a class="btn alt" href="'+s.app+'#answers">نماذج الإجابات بالشرح</a><a class="btn" href="'+s.app+'#questions">ابدأ كطالب: ادخل اسمك وحلّ</a><button class="btn alt" id="sup">مشرف / معلم / ولي أمر</button></div><div id="supbox"></div>';
+    return h;
+  }
+  function supBox(gid,sid){
+    var s=SUBJ[gid].filter(function(x){return x.id===sid;})[0],box=document.getElementById('supbox');
+    if(!s.link){box.innerHTML='<div class="card"><b>الرابط الخاص بالطالب</b><div class="muted">إنشاء رابط يرسله المشرف للطالب متاح حالياً لعلوم الخامس فقط، وسيُضاف لبقية المواد قريباً.</div></div>';return;}
+    var M=MODELS[gid+'-'+sid];
+    box.innerHTML='<div class="card"><h3>إنشاء رابط للطالب</h3><div class="muted">اكتب بريدك واختر النموذج، فيظهر رابط ترسله للطالب. عند إنهائه تصلك إجاباته وصور ما كتبه. بريدك لا يُحفظ في أي خادم، بل يوضع داخل الرابط فقط.</div><label for="sm">بريدك الإلكتروني</label><input type="text" id="sm" inputmode="email" dir="ltr" placeholder="name@example.com" autocomplete="off"><label for="sx">النموذج</label><select id="sx">'+M.map(function(m){return '<option value="'+m[0]+'">'+esc(m[1])+'</option>';}).join('')+'</select><div class="row" style="margin-top:8px"><button class="btn sm" id="mk">إنشاء الرابط</button></div><div id="so"></div></div>';
+    document.getElementById('mk').onclick=function(){
+      var m=document.getElementById('sm').value.trim(),o=document.getElementById('so');
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(m)){o.innerHTML='<div class="note">اكتب بريداً إلكترونياً صحيحاً.</div>';return;}
+      var base=new URL(s.app,location.href).href.split('#')[0],url=base+'#go='+document.getElementById('sx').value+'&to='+b64u(m);
+      o.innerHTML='<div class="tip good">الرابط جاهز. أرسله للطالب:</div><textarea readonly id="su" dir="ltr" style="min-height:90px;font-size:13px">'+esc(url)+'</textarea><button class="btn alt sm" id="cp">نسخ الرابط</button> <span class="muted" id="cm"></span>';
+      document.getElementById('cp').onclick=function(){var t=document.getElementById('su');t.select();try{navigator.clipboard.writeText(t.value).then(function(){document.getElementById('cm').textContent='تم نسخ الرابط.';});}catch(e){document.getElementById('cm').textContent='حدّد الرابط وانسخه يدوياً.';}};
+    };
+  }
+  function render(){
+    var p=location.hash.replace(/^#\/?/,'').split('/').filter(Boolean);
+    app.innerHTML=p.length===0?home():p.length===1?grade(p[0]):subject(p[0],p[1]);
+    var b=document.getElementById('sup'); if(b)b.onclick=function(){supBox(p[0],p[1]);};
+    window.scrollTo(0,0);
+  }
+  window.addEventListener('hashchange',render);render();
+})();
+</script>
+</body>
+</html>
