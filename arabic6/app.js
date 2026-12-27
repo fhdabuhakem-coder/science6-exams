@@ -400,7 +400,10 @@
         '<div class="row"><button class="btn sm" data-act="start" data-ex="' + ex.id + '">' + (rs ? 'أعد الحل' : 'ابدأ الحل') + '</button>' +
         (att ? '<button class="btn alt sm" data-act="viewres" data-ex="' + ex.id + '">' + (KEYS_OK ? 'عرض النتيجة' : 'إرسال الإجابات') + '</button>' : '') + '</div></div>';
     }).join('') + '</div>';
-    if (!S.link) h += '<h2 style="margin-top:22px">تحميل ملفات Word</h2><div class="card"><div class="muted">كل نموذج في ملفين: الأسئلة والإجابة (١٨ ملفاً) في ملف مضغوط واحد. يمكن طباعتها أو فتحها في Word.</div><div style="margin-top:10px"><a class="btn sm" href="downloads/arabic6-all-word-files.zip" download="لغتي السادس - كل ملفات Word.zip">تحميل الكل (ملف مضغوط)</a></div></div>';
+    if (!S.link) h += '<h2 style="margin-top:22px">تحميل الملفات (Word و PDF)</h2><div class="card"><div class="muted">كل نموذج في ملفين: الأسئلة والإجابة، بصيغة Word أو PDF.</div><div class="grid" style="margin-top:8px">' + EX.map(function (ex) {
+      var n = ex.id, nm = 'اختبار لغتي السادس ف1 - ' + exName(ex);
+      return '<div class="card exc"><div class="nm">' + exName(ex) + '</div><div class="row"><a class="btn sm" href="downloads/ar6-' + n + '-q.docx" download="' + nm + ' - نموذج الأسئلة.docx">أسئلة Word</a><a class="btn alt sm" href="downloads/ar6-' + n + '-a.docx" download="' + nm + ' - نموذج الإجابة.docx">إجابة Word</a></div><div class="row" style="margin-top:6px"><a class="btn sm" href="downloads/ar6-' + n + '-q.pdf" target="_blank" rel="noopener">أسئلة PDF</a><a class="btn alt sm" href="downloads/ar6-' + n + '-a.pdf" target="_blank" rel="noopener">إجابة PDF</a></div></div>';
+    }).join('') + '</div><div class="row" style="margin-top:10px"><a class="btn sm" href="downloads/arabic6-all-word-files.zip" download="لغتي السادس - كل ملفات Word.zip">تحميل كل Word (مضغوط)</a><a class="btn sm" href="downloads/arabic6-all-pdf-files.zip" download="لغتي السادس - كل ملفات PDF.zip">تحميل كل PDF (مضغوط)</a></div></div>';
     return h;
   }
   function passageHtml(s, open) {
