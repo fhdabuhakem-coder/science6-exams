@@ -2,6 +2,16 @@
 (function () {
   'use strict';
   var EX = window.EXAMS || [];
+  // Clarified wording for digital practice; data.js and keys.js remain the original source.
+  var CLARIFIED = {"01:2-5": "ما اسم الدورة التي تحوّل فيها بعض البكتيريا غازًا من الهواء إلى مركّبات تمتصّها النباتات، ثم تعيده بكتيريا أخرى إلى الغلاف الجوي؟", "04:3-5": "ما اسم الدورة التي تحوّل فيها بعض البكتيريا غازًا من الهواء إلى مركّبات تمتصّها النباتات، ثم تعيده بكتيريا أخرى إلى الغلاف الجوي؟", "14:4-1": "ما اسم الدورة التي تحوّل فيها بعض البكتيريا غازًا من الهواء إلى مركّبات تمتصّها النباتات، ثم تعيده بكتيريا أخرى إلى الغلاف الجوي؟", "05:5-1": "كيف تختلف الفطريات عن النباتات في الحصول على الغذاء؟", "14:1-12": "كيف تختلف الفطريات عن النباتات في الحصول على الغذاء؟"};
+  EX.forEach(function(ex) {
+    ex.sections.forEach(function(section) { section.parts.forEach(function(part) {
+      part.items.forEach(function(it) {
+        var wording = CLARIFIED[ex.id + ':' + it.id];
+        if (wording) { it.originalText = it.text; it.text = wording; }
+      });
+    }); });
+  });
   var VEX = [];
   (function () { var full = EX.filter(function (e) { return e.id === '14'; })[0]; if (full) full.sections.forEach(function (s, i) { VEX.push({ id: '14s' + (i + 1), kid: '14', virtual: true, title: 'الاختبار الشامل - ' + s.title.split(':')[0], official: false, note: full.note, sections: [s] }); }); })();
   var STORE = 'sci5-exams-v1';
@@ -10,7 +20,7 @@
   function mergeKeys(K) {
     EX.concat(VEX).forEach(function (ex) {
       ex.sections.forEach(function (s) { s.parts.forEach(function (p) { p.items.forEach(function (it) {
-        var r = K[ex.kid || ex.id] && K[ex.kid || ex.id][it.id]; if (r) { it.k = r.k; it.pg = r.pg; }
+        var r = K[ex.kid || ex.id] && K[ex.kid || ex.id][it.id]; if (r) { it.k = r.k; it.pg = r.pg; if (it.originalText && it.text === "كيف تختلف الفطريات عن النباتات في الحصول على الغذاء؟") { it.k = Object.assign({}, r.k, {ex: String(r.k.ex || '').split(' والبركان النشط')[0]}); } }
       }); }); });
     });
     UC = {}; KEYS_OK = true;
@@ -349,8 +359,8 @@
     }).join('') + '</div>';
     if (!S.link) h += '<h2 style="margin-top:22px">تحميل ملفات Word</h2><div class="card"><div class="muted">كل نموذج في ملفين: الأسئلة والإجابة. يمكن طباعتها أو فتحها في Word.</div><div class="grid" style="margin-top:8px">' + EX.map(function (ex) {
       var n = ('0' + parseInt(ex.id, 10)).slice(-2), nm = 'اختبار علوم الخامس ف1 - ' + exName(ex);
-      return '<div class="card exc"><div class="nm">' + exName(ex) + '</div><div class="row"><a class="btn sm" href="downloads/sci5-' + n + '-q.docx" download="' + nm + ' - نموذج الأسئلة.docx">الأسئلة</a><a class="btn alt sm" href="downloads/sci5-' + n + '-a.docx" download="' + nm + ' - نموذج الإجابة.docx">الإجابة</a></div></div>';
-    }).join('') + '</div><div style="margin-top:10px"><a class="btn sm" href="downloads/sci5-all-word-files.zip" download="علوم الخامس - كل ملفات Word.zip">تحميل الكل (ملف مضغوط)</a></div></div>';
+      return '<div class="card exc"><div class="nm">' + exName(ex) + '</div><div class="row"><a class="btn sm" href="downloads/sci5-' + n + '-q.docx?v=clarified1" download="' + nm + ' - نموذج الأسئلة.docx">الأسئلة</a><a class="btn alt sm" href="downloads/sci5-' + n + '-a.docx?v=clarified1" download="' + nm + ' - نموذج الإجابة.docx">الإجابة</a></div></div>';
+    }).join('') + '</div><div style="margin-top:10px"><button type="button" class="btn sm" data-act="allword">تحميل الكل (ملف مضغوط)</button><div id="wordzipstatus" role="status" style="margin-top:6px"></div></div></div>';
     return h;
   }
   function examView() {
@@ -561,10 +571,30 @@
       .then(function (j) { if (j && j.ok) { st.innerHTML = '<div class="tip good">تم الإرسال. لم يُحفظ البريد في أي مكان.</div>'; var m = $('#mailto'); if (m) m.value = ''; } else fallback('تعذّر الإرسال' + (j && j.err ? ' (' + esc(j.err) + ')' : '') + '. يمكنك نسخ الرسالة وإرسالها يدوياً.'); })
       .catch(function () { fallback('تعذّر الاتصال بخدمة البريد. يمكنك نسخ الرسالة وإرسالها يدوياً.'); });
   }
+  var bundleURL = null;
+  async function downloadAllWords(button) {
+    var st = $('#wordzipstatus'); if (!st) return;
+    button.disabled = true; st.textContent = 'جارٍ تجهيز ملف Word المضغوط…';
+    try {
+      var parts = await Promise.all([1,2].map(async function(n) {
+        var r = await fetch('downloads/sci5-all-word-files.part'+n+'?v=clarified1');
+        if (!r.ok) throw new Error('Download failed');
+        var b = await r.arrayBuffer(); if (b.byteLength !== 8960202) throw new Error('Incomplete file');
+        return b;
+      }));
+      if (bundleURL) URL.revokeObjectURL(bundleURL);
+      bundleURL = URL.createObjectURL(new Blob(parts, {type:'application/zip'}));
+      var a = document.createElement('a'); a.href = bundleURL; a.download = 'علوم الخامس - كل ملفات Word.zip';
+      a.className = 'btn alt sm'; a.textContent = 'حفظ الملف المضغوط';
+      st.textContent = 'تم تجهيز الملف. إذا لم يبدأ التحميل اضغط هنا: '; st.appendChild(a); a.click();
+    } catch (error) { st.textContent = 'تعذّر تجهيز الملف المضغوط. حاول مرة أخرى أو نزّل النماذج منفردة.'; }
+    finally { button.disabled = false; }
+  }
   document.addEventListener('click', function (e) {
     var t = e.target.closest('[data-tab],[data-act]'); if (!t) return;
     if (t.dataset.tab) return setTab(t.dataset.tab);
     var a = t.dataset.act;
+    if (a === 'allword') { downloadAllWords(t); return; }
     if (a === 'start') {
       var nm = (($('#nm') || {}).value || '').trim(); S.name = nm;
       if (!nm) { var er = $('#nmerr'); if (er) er.hidden = false; var inp = $('#nm'); if (inp) inp.focus(); return; }
