@@ -108,3 +108,23 @@ details.passage summary{cursor:pointer;font-weight:700;color:var(--pri-d)}
 .board[hidden]{display:none}
 .board .btools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;background:var(--pri-l);border-bottom:1px solid var(--line)}
 .board canvas{flex:1;width:100%;touch-action:none;background:#fff;background-image:linear-gradient(#e9eef0 1px,transparent 1px);background-size:100% 36px}
+
+/* خيارات حل كتابي بالجوال ومعاينة صور الحل */
+.photo-actions { margin:8px 0; flex-wrap:wrap }
+.photo-actions label,.photo-import { position:relative;cursor:pointer;overflow:hidden;min-height:44px }
+.photo-actions input,.photo-import input { position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer }
+.answer-photos { display:flex;flex-wrap:wrap;gap:12px;margin:10px 0 }
+.answer-photos figure { margin:0;flex:1 1 260px;min-width:0;max-width:100% }
+.answer-photos img { width:100%;max-height:600px;object-fit:contain;background:#f8faf9;border:1px solid var(--line);border-radius:8px }
+.qt { white-space:pre-wrap;overflow-wrap:anywhere }
+@media(max-width:480px){.photo-actions label{flex:1 1 130px;justify-content:center}.thumbs{gap:5px}.th img{width:84px;height:84px}}
+#ar6-print{display:none}
+@media print{
+ body:has(#ar6-print)>:not(#ar6-print){display:none!important}
+ #ar6-print{display:block!important;font-family:Arial,sans-serif;font-size:16pt;font-weight:bold;color:#000;direction:rtl;text-align:right;background:#fff}
+ #ar6-print h1{font-size:20pt;text-align:center}
+ #ar6-print h2{font-size:18pt;color:#000}
+ #ar6-print .qt{color:#164c9b;font-size:16pt}
+ #ar6-print .q{break-inside:avoid;box-shadow:none;border:1px solid #ddd;padding:6px;margin:8px 0}
+ #ar6-print .ans,#ar6-print .why,#ar6-print .src,#ar6-print .passage{color:#000;font-size:16pt;background:white}
+}
