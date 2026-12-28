@@ -442,7 +442,7 @@
       var n = ('0' + parseInt(ex.id, 10)).slice(-2), nm = 'اختبار علوم الخامس ف1 - ' + exName(ex);
       return '<div class="card exc"><div class="nm">' + exName(ex) + '</div><div class="row"><a class="btn sm" href="downloads/sci5-' + n + '-q.docx?v=clarified1" download="' + nm + ' - نموذج الأسئلة.docx">الأسئلة</a><a class="btn alt sm" href="downloads/sci5-' + n + '-a.docx?v=clarified1" download="' + nm + ' - نموذج الإجابة.docx">الإجابة</a></div></div>';
     }).join('') + '</div><div style="margin-top:10px"><button type="button" class="btn sm" data-act="allword">تحميل الكل (ملف مضغوط)</button><div id="wordzipstatus" role="status" style="margin-top:6px"></div></div></div>';
-    return h;
+    return h + '<div class="card builder-entry"><h3>اختبارات ذكية</h3><div class="row"><button class="btn" data-exam-builder="builder">إنشاء اختبار مخصص</button><button class="btn alt" data-exam-builder="errors">اختبار من أخطاء الطالب</button></div></div>';
   }
   function examView() {
     var c = S.cur, ex = examById(c.id), tot = units(ex).length;
@@ -486,7 +486,7 @@
     });
     if (!n) h += '<div class="card empty">ما شاء الله! لا توجد أخطاء في هذا النموذج.</div>';
     h += '<div class="card"><button class="btn alt" data-act="package">تحميل ملف الإجابات والصور</button><div class="muted">أرسل الملف للمشرف لاستعراض الصور.</div></div>'+sendPanel('result');
-    return h;
+    return h + '<div class="card"><button class="btn" data-exam-builder="errors">🎯 تدريب من أخطاء الطالب</button></div>';
   }
   function sentView() {
     var att = attFor(S.name, S.resId), ex = examById(S.resId); if (!att) return homeView();
@@ -497,7 +497,7 @@
   function supervisorView() {
     if (!KEYS_OK) return '<div class="note">تعذر تحميل الإجابات. حدّث الصفحة.</div>';
     if (S.view === 'review' && REV) return resultView();
-    return '<h2>المشرف</h2><div class="card"><b>استيراد ملف إجابات الطالب وصوره</b><div class="muted">اختر ملف JSON الذي نزّله الطالب.</div><label class="btn alt photo-import">فتح ملف الإجابات<input type="file" accept=".json,application/json" id="import-answer"></label><div id="import-status" role="status"></div></div><div class="card"><b>تصحيح إجابات طالب</b><div class="muted">الصق «رمز الإجابات» الذي أرسله الطالب (من البريد أو الرسالة) ليظهر التصحيح والشرح والتوجيه، ويمكنك إرساله للطالب أو لولي أمره.</div><textarea id="codein" dir="ltr" placeholder="الصق الرمز هنا"></textarea><div class="row" style="margin-top:8px"><button class="btn" data-act="review">عرض التصحيح</button></div><div id="rvmsg" class="note" role="status" hidden></div></div>' +
+    return '<h2>المشرف</h2><div class="card"><h3>إنشاء اختبار مخصص أو علاجي</h3><div class="row"><button class="btn" data-exam-builder="builder">اختيار الفصل والدروس والصفحات</button><button class="btn alt" data-exam-builder="errors">اختبار من أخطاء الطالب</button></div></div><div class="card"><b>استيراد ملف إجابات الطالب وصوره</b><div class="muted">اختر ملف JSON الذي نزّله الطالب.</div><label class="btn alt photo-import">فتح ملف الإجابات<input type="file" accept=".json,application/json" id="import-answer"></label><div id="import-status" role="status"></div></div><div class="card"><b>تصحيح إجابات طالب</b><div class="muted">الصق «رمز الإجابات» الذي أرسله الطالب (من البريد أو الرسالة) ليظهر التصحيح والشرح والتوجيه، ويمكنك إرساله للطالب أو لولي أمره.</div><textarea id="codein" dir="ltr" placeholder="الصق الرمز هنا"></textarea><div class="row" style="margin-top:8px"><button class="btn" data-act="review">عرض التصحيح</button></div><div id="rvmsg" class="note" role="status" hidden></div></div>' +
       '<div class="card"><b>الأسئلة محمية من التعديل</b><div class="muted">الأسئلة والإجابات مدمجة في ملفات الموقع، ولا يوجد في الصفحة أي زر لتعديلها أو حذفها أو إضافة غيرها. التغيير الوحيد يكون برفع نسخة جديدة من الملفات من صاحب الموقع.</div></div>';
   }
   function lessonsBlock(byL, withTips) {
@@ -577,7 +577,7 @@
     }).join('') + '</div>';
     h += lessonsBlock(d.byL, true);
     h += '<div class="row" style="margin-top:12px"><button class="btn alt" data-act="copy">نسخ التقرير</button><button class="btn alt" data-act="clear">حذف نتائج هذا الطالب</button></div><div id="rmsg" class="muted" role="status"></div>';
-    return h;
+    return h + '<div class="card"><button class="btn" data-exam-builder="errors">🎯 إنشاء اختبار من الأخطاء</button></div>';
   }
 
   /* ---------- الرسم والأحداث ---------- */
@@ -762,6 +762,11 @@
     restorePhotos(function(){render(false);});
   }
   if (window.KEYS) mergeKeys(window.KEYS);;
+
+  if(window.ExamBuilder)ExamBuilder.install({
+    subject:'sci5',name:'علوم الصف الخامس',disabled:false,exams:()=>EX,allExams:()=>EX.concat(VEX),lessons:LES.concat([OUT,NA]),prepare:async()=>{if(!KEYS_OK)throw Error('تعذر تحميل مفاتيح الإجابات. حدّث الصفحة.');},
+    attempts:()=>REV&&REV.att?ATT.concat([REV.att]):ATT,decode:decodeAtt,currentName:()=>S.rn||S.name||'',units:units,grade:gradeUnit,format:escBr,img:imgTag,table:tableTag,matchChoices:matchChoices,hint:row=>hintText(row.it)
+  });
   var hot = window.claude && window.claude.hot;
   if (hot && hot.ready) hot.ready(function (d) { start(d && d.S ? d : null); }); else start(null);
 })();

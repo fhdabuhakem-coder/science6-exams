@@ -423,7 +423,7 @@
         '<div class="row"><button class="btn sm" data-act="start" data-ex="' + ex.id + '">' + (rs ? 'أعد الحل' : 'ابدأ الحل') + '</button>' +
         (att ? '<button class="btn alt sm" data-act="viewres" data-ex="' + ex.id + '">' + 'عرض الحل والتصحيح' + '</button>' : '') + '</div>'+(invited?'':'<div style="margin-top:10px">'+files(ex.id)+'</div>')+'</div>';
     }).join('') + '</div>';
-    return h;
+    return h + (invited?'': '<div class="card builder-entry"><h3>اختبارات ذكية</h3><div class="row"><button class="btn" data-exam-builder="builder">إنشاء اختبار مخصص</button><button class="btn alt" data-exam-builder="errors">اختبار من أخطاء الطالب</button></div></div>');
   }
   function examView() {
     var c = S.cur, ex = examById(c.id), tot = units(ex).length;
@@ -467,7 +467,7 @@
     });
     if (!n) h += '<div class="card empty">ما شاء الله! لا توجد أخطاء في هذا النموذج.</div>';
     h += sendPanel('result');
-    return h;
+    return h + (invited?'':'<div class="card"><button class="btn" data-exam-builder="errors">🎯 تدريب من أخطاء الطالب</button></div>');
   }
   function sentView() {
     var att = attFor(S.name, S.resId), ex = examById(S.resId); if (!att) return homeView();
@@ -478,7 +478,7 @@
   function supervisorView() {
     if(S.view==='review'&&REV){const wait=loading([REV.att.exam]);if(wait)return wait;}
     if (S.view === 'review' && REV) return resultView();
-    return '<h2>المشرف</h2><div class="card"><b>تصحيح إجابات طالب</b><div class="muted">الصق «رمز الإجابات» الذي أرسله الطالب (من البريد أو الرسالة) ليظهر التصحيح والشرح والتوجيه، ويمكنك إرساله للطالب أو لولي أمره.</div><textarea id="codein" dir="ltr" placeholder="الصق الرمز هنا"></textarea><div class="row" style="margin-top:8px"><button class="btn" data-act="review">عرض التصحيح</button></div><div id="rvmsg" class="note" role="status" hidden></div></div>' +
+    return '<h2>المشرف</h2><div class="card"><h3>إنشاء اختبار مخصص أو علاجي</h3><div class="row"><button class="btn" data-exam-builder="builder">اختيار الفصل والدروس والصفحات</button><button class="btn alt" data-exam-builder="errors">اختبار من أخطاء الطالب</button></div></div><div class="card"><b>تصحيح إجابات طالب</b><div class="muted">الصق «رمز الإجابات» الذي أرسله الطالب (من البريد أو الرسالة) ليظهر التصحيح والشرح والتوجيه، ويمكنك إرساله للطالب أو لولي أمره.</div><textarea id="codein" dir="ltr" placeholder="الصق الرمز هنا"></textarea><div class="row" style="margin-top:8px"><button class="btn" data-act="review">عرض التصحيح</button></div><div id="rvmsg" class="note" role="status" hidden></div></div>' +
       '<div class="card"><b>الأسئلة محمية من التعديل</b><div class="muted">الأسئلة والإجابات مدمجة في ملفات الموقع، ولا يوجد في الصفحة أي زر لتعديلها أو حذفها أو إضافة غيرها. التغيير الوحيد يكون برفع نسخة جديدة من الملفات من صاحب الموقع.</div></div>';
   }
   function lessonsBlock(byL, withTips) {
@@ -558,7 +558,7 @@
     }).join('') + '</div>';
     h += lessonsBlock(d.byL, true);
     h += '<div class="row" style="margin-top:12px">'+printable(reportText(S.rn,reportData(S.rn)))+'<button class="btn alt" data-act="copy">نسخ التقرير</button><button class="btn alt" data-act="clear">حذف نتائج هذا الطالب</button></div><div id="rmsg" class="muted" role="status"></div>';
-    return h;
+    return h + '<div class="card"><button class="btn" data-exam-builder="errors">🎯 إنشاء اختبار من الأخطاء</button></div>';
   }
 
   /* ---------- الرسم والأحداث ---------- */
@@ -830,6 +830,11 @@
   }
 
   window.addEventListener('pagehide',()=>{if(scoped&&review){review='';render(false);}});
+
+  if(window.ExamBuilder)ExamBuilder.install({
+    subject:'sci6',name:'علوم الصف السادس',disabled:invited,exams:()=>EX,allExams:()=>EX,lessons:LES.concat([OUT,NA]),prepare:async()=>{const L=EX.slice();for(let i=0;i<L.length;i+=3)await Promise.all(L.slice(i,i+3).filter(e=>!ready(e.id)).map(e=>getAnswers(e.id)));if(EX.some(e=>!ready(e.id)))throw Error('بعض مفاتيح العلوم لم تُحمّل. حاول مرة أخرى.');},
+    attempts:()=>REV&&REV.att?ATT.concat([REV.att]):ATT,decode:decodeAtt,currentName:()=>S.rn||S.name||'',units:units,grade:gradeUnit,format:escBr,img:imgTag,table:tableTag,matchChoices:matchChoices,hint:row=>{let rec=aidData(row.ex,row.it);return kit.topics[rec[0]][0];}
+  });
   var hot = window.claude && window.claude.hot;
   if (hot && hot.ready) hot.ready(function (d) { start(d && d.S ? d : null); }); else begin();
 })();
