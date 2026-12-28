@@ -17,7 +17,7 @@ function validSpec(o,subject,bank){if(!o||o.v!==1||o.subject!==subject||!Array.i
 function fingerprint(row){let i=row.it,origin=row.ex.kid||row.ex.id;
  let norm=t=>en(t).replace(/\s+/g,' ').trim();let base=i.original||i,text=norm(base.text||i.text),pass=row.sec.passage;
  // Generic wording requires its choices/table/context; visual questions must not be merged by text alone.
- let extras={t2:norm(i.text2),pass:pass?norm([pass.title,...(pass.paras||[])].join(' ')):'',table:i.table||i.original?.table||null,rows:i.rows||null,labels:i.labels||null,images:[row.part.image,i.image,i.group].filter(Boolean).map(x=>origin+'/'+x),options:text.length<28?(base.options||[]).map(o=>norm(o.t)).sort():null,answer:base.options?.find(o=>o.k===base.k?.a)?.t||null};
+ let extras={context:row.context?norm(row.context.originalText||row.context.text):'',t2:norm(i.text2),pass:pass?norm([pass.title,...(pass.paras||[])].join(' ')):'',table:i.table||i.original?.table||null,rows:i.rows||null,labels:i.labels||null,images:[row.part.image,i.image,i.group,row.context?.image].filter(Boolean).map(x=>origin+'/'+x),options:text.length<28?(base.options||[]).map(o=>norm(o.t)).sort():null,answer:base.options?.find(o=>o.k===base.k?.a)?.t||null};
  return text+'|'+JSON.stringify(extras);
 }
 function bankRows(exams,units,lessons){let rows=[];for(const ex of exams){for(const sec of ex.sections)for(const part of sec.parts)for(const it of part.items){
@@ -25,7 +25,9 @@ function bankRows(exams,units,lessons){let rows=[];for(const ex of exams){for(co
  let us=units(ex).filter(u=>u.item===it);if(!us.length)continue;
  let pages=us.flatMap(u=>ranges(u.pg));let ls=new Set(us.map(u=>u.les&&u.les.id).filter(Boolean));
  for(let l of lessons)if(pages.some(([a,b])=>a<=l.b&&b>=l.a))ls.add(l.id);
- let row={id:ex.id+':'+it.id,ex,sec,part,it,us,pages,ls:[...ls]};row.fp=fingerprint(row);rows.push(row);
+ const contextIds={'02:2d-2':'2d-1','02:3b-2':'3b-1','02:3b-3':'3b-1','02:3b-5':'3b-4','02:3b-6':'3b-4','02:3b-7':'3b-4','02:4a-2':'4a-1','02:4a-4':'4a-3','02:4a-6':'4a-5','03:4b-2':'4b-1','04:3b-2':'3b-1','04:3b-3':'3b-1','04:3b-4':'3b-1','07:4a-2':'4a-1','10:3b-2':'3b-1','11:4b-2':'4b-1'};
+ let context=ex.builderSubject==='sci6'?part.items.find(x=>x.id===contextIds[ex.id+':'+it.id]):null;
+ let row={id:ex.id+':'+it.id,ex,sec,part,it,us,pages,ls:[...ls],context};row.fp=fingerprint(row);rows.push(row);
  }}return rows;}
 function selectRows(rows,filter){
  let seen=new Set();return rows.filter(r=>{
@@ -94,7 +96,11 @@ function install(api){
  function source(i){return api.format(i)}
  function question(row){
   let i=row.it;let s=(row.sec.passage?'<details class="passage" open><summary>'+source(row.sec.passage.title||'النص القرائي')+'</summary>'+(row.sec.passage.paras||[]).map(x=>'<p>'+source(x)+'</p>').join('')+'</details>':'');
-  let imgs=[row.part.image,i.group,i.image].filter(Boolean);let unique=[...new Set(imgs)];s+=unique.map(im=>api.img(row.ex,im)).join('');
+  if(row.part.instruction)s+='<p class="muted">'+source(row.part.instruction)+'</p>';
+  if(i.type==='match'&&!i.text)s+='<div class="qt">صل بين العناصر بما يناسبها من الخيارات الآتية.</div>';
+  if(row.context)s+='<div class="card"><b>معطيات السؤال من المصدر</b><p>'+source(row.context.originalText||row.context.text)+'</p>'+(row.context.table?api.table(row.context.table):'')+'</div>';
+  if(!row.part.instruction&&!row.context&&(i.text||'').length<30&&row.sec.title)s+='<p class="muted">'+source(row.sec.title)+'</p>';
+  let imgs=[row.part.image,i.group,i.image,row.context?.image].filter(Boolean);let unique=[...new Set(imgs)];s+=unique.map(im=>api.img(row.ex,im)).join('');
   s+='<div class="qt">'+source(i.text||'')+'</div>';
   if(i.table)s+=api.table(i.table);
   if(i.text2)s+='<div class="qt">'+source(i.text2)+'</div>';

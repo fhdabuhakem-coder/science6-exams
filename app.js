@@ -2,6 +2,7 @@
 (function () {
   'use strict';
   var EX = window.EXAMS || [];
+  EX.forEach(ex=>{ex.builderSubject='sci6';});
   EX.forEach(ex=>ex.sections.forEach(section=>{
     section.title=section.title.replace(/اكتب|ضع المصطلح/g,m=>m==='اكتب'?'اختر':'اختر المصطلح');
     section.parts.forEach(part=>{
@@ -9,7 +10,7 @@
       part.items.forEach(it=>{
         const v=window.CHOICES[ex.id]?.[it.id];
         if(!v)return;
-        if(v.prompt)it.text=v.prompt;
+        if(v.prompt){it.originalText=it.text;it.text=v.prompt;}
         if(v.list){it.picks=v.list;delete it.table;}
         if(v.levels)it.levels=v.levels;
       });
