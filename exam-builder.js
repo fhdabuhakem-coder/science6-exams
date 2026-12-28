@@ -33,7 +33,7 @@ function selectRows(rows,filter){
  let seen=new Set();return rows.filter(r=>{
   if(filter.lessons?.length&&!r.ls.some(l=>filter.lessons.includes(l)))return false;
   if(filter.from&&(!r.pages.some(([a,b])=>a<=filter.to&&b>=filter.from)))return false;
-  let type=r.it.picks?'mcq':r.it.type; if(filter.type&&filter.type!=='all'&&!(filter.type==='written'?['text','fill','cells'].includes((r.it.original||r.it).type):type===filter.type))return false;
+  let type=r.it.builderType||(r.it.picks?'mcq':r.it.type); if(filter.type&&filter.type!=='all'&&!(filter.type==='written'?['text','fill','cells'].includes((r.it.original||r.it).type):type===filter.type))return false;
   if(filter.dedupe!==false){if(seen.has(r.fp))return false;seen.add(r.fp);}return true;
  });
 }
@@ -179,3 +179,4 @@ function install(api){
 }
 window.ExamBuilder={install,_test:{ranges,bankRows,selectRows,validSpec,encode,decode,fingerprint}};
 })();
+
