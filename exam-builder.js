@@ -37,6 +37,18 @@ function selectRows(rows,filter){
   if(filter.dedupe!==false){if(seen.has(r.fp))return false;seen.add(r.fp);}return true;
  });
 }
+function attemptTime(v){
+ if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/.test(v))return '';
+ let t=Date.parse(v);return Number.isFinite(t)?new Date(t).toISOString():'';
+}
+function chronology(a){return attemptTime(a?.ts)||''}
+function resultPayload(a){return {format:'exam-builder-result-v1',spec:a.spec,run:a.run,name:a.name,ts:chronology(a)||null,answers:a.answers,manual:a.manual,pics:a.pics||{}}}
+function importIdentity(o,history){
+ if(typeof o.run!=='string'||!/^eb-[\w-]{1,70}$/.test(o.run))throw Error('Invalid run');
+ let name=String(o.name||'طالب').slice(0,60),previous=history.find(x=>x.run===o.run);
+ if(previous&&(previous.name!==name||previous.spec.subject!==o.spec.subject||JSON.stringify(previous.spec.ids)!==JSON.stringify(o.spec.ids)))throw Error('Conflicting run');
+ return {run:o.run,name,ts:attemptTime(o.ts)||chronology(previous),importedAt:new Date().toISOString(),previous};
+}
 function install(api){
  if(!api||api.disabled)return;let subject=api.subject, key='exam-builder-history-v1:'+subject, bank=null,allRows=[],fullRows=[],dlg=null,mode='builder',current=null,history=[],imports=[];
  try{history=JSON.parse(localStorage.getItem(key)||'[]');if(!Array.isArray(history))history=[];imports=JSON.parse(localStorage.getItem(key+':imports')||'[]');if(!Array.isArray(imports))imports=[];}catch{}
@@ -68,10 +80,10 @@ function install(api){
   if(r.includes(0))return 0;if(r.length&&r.every(x=>x===1))return 1;return null;
  }
  function errorInfo(name,blanks){
-  let latest=new Map(),all=0,events=[];
+  let latest=new Map(),events=[];
   if(!name)return {rows:[],wrong:0,mastered:0};
-  let existing=[...api.attempts(),...imports].filter(a=>a.name===name).map(a=>({ts:a.ts||'',a}));
-  let custom=history.filter(a=>a.name===name).map(a=>({ts:a.ts||'',custom:a}));
+  let existing=[...api.attempts(),...imports].filter(a=>a.name===name).map(a=>({ts:chronology(a),a}));
+  let custom=history.filter(a=>a.name===name).map(a=>({ts:chronology(a),custom:a}));
   [...existing,...custom].sort((a,b)=>String(a.ts).localeCompare(String(b.ts))).forEach(e=>{
     if(e.a){for(let row of fullRows.filter(r=>r.ex.id===e.a.exam)){let g=oldOutcome(row,e.a,blanks);if(g!==null)events.push([row.fp,g]);}}
     else {for(let id of e.custom.spec.ids){let row=bank.get(id);if(!row)continue;let out=e.custom.outcomes?.[id];if(out===0&&!blanks&&!e.custom.answered?.[id])continue;if(out===0||out===1)events.push([row.fp,out]);}}
@@ -141,10 +153,13 @@ function install(api){
   shell('نتيجة الاختبار – '+a.name,'<div class="card hero"><div class="big">'+ar(Math.round(ok/Math.max(1,ok+bad)*100))+'٪</div><div class="stats"><span>صحيحة '+ar(ok)+'</span><span>خاطئة '+ar(bad)+'</span><span>بانتظار التقييم '+ar(pend)+'</span></div>'+(pend?'<p class="note">النسبة مؤقتة حتى يتم تقييم الإجابات الكتابية أو المصورة.</p>':'')+(a.spec.kind==='remedial'?'<p>من الأسئلة العلاجية: أتقن '+ar(ok)+' من '+ar(n)+' سؤالًا؛ تبقى الخاطئة في قائمة المراجعة.</p>':'')+'</div><div class="card"><h3>تحليل حسب الدرس</h3>'+[...by].map(([l,e])=>'<div>'+esc(l)+' · صحيحة '+ar(e.ok)+' · خاطئة '+ar(e.bad)+' · معلقة '+ar(e.pend)+'</div>').join('')+'</div><div class="row"><button class="btn" data-eb="againerrors">اختبار من الأخطاء المتبقية</button><button class="btn alt" data-eb="export">تحميل النتيجة والصور</button><button class="btn alt" data-eb="history">السجل</button></div><div role="status" id="eb-status"></div>'+
  a.spec.ids.map((id,n)=>{let r=bank.get(id),g=a.outcomes[id],ps=(a.pics||{})[id]||[];return '<div class="q '+(g===1?'good':g===0?'bad':'')+'"><b>السؤال '+ar(n+1)+' · '+(g===1?'صحيحة':g===0?'خاطئة':'تحتاج التقييم')+'</b>'+question(r)+'<div class="mine">إجابة الطالب: '+gradeReview(r,a)+'</div>'+ExamTools.reviewPhotos(ps)+'<div class="ans">الإجابة النموذجية: '+source(correct(r))+'</div><div class="why">'+source(explanation(r))+'</div><div class="muted">'+esc(r.us[0].les?.ln||'')+(r.pages.length?' · ص '+r.pages.map(([p,q])=>ar(p)+(q!==p?'–'+ar(q):'')).join('، '):'')+'</div>'+(g===null||Object.hasOwn(a.manual||{},id)?'<div class="row"><button class="btn alt sm" data-eb="manual" data-id="'+esc(id)+'" data-val="1">صحيحة</button><button class="btn alt sm" data-eb="manual" data-id="'+esc(id)+'" data-val="0">خاطئة</button></div>':'')+'</div>'}).join(''));
  }
- function historyView(){current=null;let list=history.slice().reverse();shell('سجل الاختبارات المخصصة','<div class="row"><button class="btn alt" data-eb="back">إنشاء اختبار</button></div><div class="muted">تُحفظ النتائج في هذا المتصفح فقط.</div>'+(!list.length?'<div class="card">لا توجد نتائج مخصصة بعد.</div>':list.map(a=>'<div class="card"><b>'+esc(a.name)+' · '+(a.spec.kind==='remedial'?'علاجي':'مخصص')+'</b><div>'+ar(a.spec.ids.length)+' سؤالًا · '+esc(new Date(a.ts).toLocaleDateString('ar-SA'))+'</div><button class="btn alt sm" data-eb="history-open" data-id="'+esc(a.run)+'">عرض النتيجة</button></div>').join('')));}
+ function historyView(){current=null;let list=history.slice().reverse();shell('سجل الاختبارات المخصصة','<div class="row"><button class="btn alt" data-eb="back">إنشاء اختبار</button></div><div class="muted">تُحفظ النتائج في هذا المتصفح فقط.</div>'+(!list.length?'<div class="card">لا توجد نتائج مخصصة بعد.</div>':list.map(a=>'<div class="card"><b>'+esc(a.name)+' · '+(a.spec.kind==='remedial'?'علاجي':'مخصص')+'</b><div>'+ar(a.spec.ids.length)+' سؤالًا · '+esc(chronology(a)?new Date(a.ts).toLocaleDateString('ar-SA'):'تاريخ المحاولة غير متاح')+'</div><button class="btn alt sm" data-eb="history-open" data-id="'+esc(a.run)+'">عرض النتيجة</button></div>').join('')));}
  async function openHistory(id){let a=history.find(x=>x.run===id);if(!a)return;current=a;try{a.pics=await ExamTools.photoRead(key+':'+a.run)}catch{a.pics=a.pics||{}}renderResult();}
  async function importFile(f){if(!f||f.size>100*1024*1024){note('الملف غير صالح أو كبير جدًا.');return}try{let o=JSON.parse(await f.text());if(o.format!=='exam-builder-result-v1')throw Error();let spec=validSpec(o.spec,subject,bank),answers={},manual={};for(let id of spec.ids){let row=bank.get(id),allowed=new Set(row.us.map(u=>u.uid));answers[id]={};for(let [k,v] of Object.entries(o.answers?.[id]||{}))if(allowed.has(k))answers[id][k]=String(v).slice(0,4000);if(o.manual?.[id]===0||o.manual?.[id]===1)manual[id]=o.manual[id];}
- current={spec,name:String(o.name||'طالب').slice(0,60),run:typeof o.run==='string'&&/^eb-[\w-]{1,70}$/.test(o.run)?o.run:'eb-'+Date.now(),ts:new Date().toISOString(),answers,manual,pics:ExamTools.cleanPics(o.pics,new Set(spec.ids)),done:true,aids:{}};persistResult(current);renderResult();}catch{note('تعذر استيراد الملف. تأكد أنه نتيجة من هذه المادة.');}}
+ let {run,name,ts,importedAt,previous}=importIdentity(o,history),allowed=new Set(spec.ids),pics=ExamTools.cleanPics(o.pics,allowed);
+ // A repeated transfer is the same attempt, not a more recent one. Keep prior local manual decisions and attached work.
+ if(previous){let saved=previous.pics||{};try{saved={...await ExamTools.photoRead(key+':'+run),...saved}}catch{};for(let id of spec.ids){let both=[...(saved[id]||[]),...(pics[id]||[])];if(both.length)pics[id]=[...new Set(both)].slice(0,6)};manual={...manual,...previous.manual};}
+ current={spec,name,run,ts,importedAt,answers,manual,pics,done:true,aids:previous?.aids||{}};persistResult(current);renderResult();}catch{note('تعذر استيراد الملف. تأكد أنه نتيجة من هذه المادة.');}}
  function click(e){let b=e.target.closest('[data-eb]');if(!b){let rm=e.target.closest('[data-shared-remove]');if(rm&&current&&!current.done){let list=current.pics[rm.dataset.sharedRemove];if(list)list.splice(+rm.dataset.index,1);renderQuestion()}return}
  let a=b.dataset.eb;if(a==='close'){if(current&&!current.done&&current.run&&!confirm('إغلاق الاختبار قبل إكماله؟'))return;dlg.close();return}
  if(a==='import-code'){try{let code=dlg.querySelector('#eb-legacy-code').value.trim();if(!code||code.length>2000000)throw Error();let at=api.decode(code);if(!at||!at.exam||!at.name)throw Error();imports=imports.filter(x=>!(x.name===at.name&&x.exam===at.exam&&x.ts===at.ts));imports.push(at);localStorage.setItem(key+':imports',JSON.stringify(imports.slice(-100),(k,v)=>k==='pics'?undefined:v));mode='errors';builder(at.name);note('تم استيراد النتيجة.');}catch{note('تعذر استيراد الرمز. ألصق رمز الإجابات الكامل الخاص بهذه المادة.');}return}
@@ -155,7 +170,7 @@ function install(api){
   document.body.append(r);Promise.all([...r.querySelectorAll('img')].map(im=>im.decode().catch(()=>{}))).then(()=>{window.addEventListener('afterprint',()=>r.remove(),{once:true});window.print()});return;
  }
  if(a==='againerrors'){mode='errors';builder(current.name);return}
- if(a==='export'){ExamTools.download({format:'exam-builder-result-v1',spec:current.spec,run:current.run,name:current.name,answers:current.answers,manual:current.manual,pics:current.pics||{}},subject+'-custom-result.json');return}
+ if(a==='export'){ExamTools.download(resultPayload(current),subject+'-custom-result.json');return}
  if(a==='manual'){current.manual=current.manual||{};current.manual[b.dataset.id]=+b.dataset.val;persistResult(current);renderResult();return}
  if(a==='finish'){finish();return}
  if(a==='next'||a==='prev'){current.pos=Math.max(0,Math.min(current.spec.ids.length-1,current.pos+(a==='next'?1:-1)));renderQuestion();return}
@@ -177,6 +192,6 @@ function install(api){
  let mo=new MutationObserver(inject);mo.observe(document.querySelector('#nav'),{childList:true});inject();
  let q=new URLSearchParams(location.search);if(q.has('custom')){loading();prepare().then(()=>preview(validSpec(decode(q.get('custom')),subject,bank))).catch(e=>shell('الرابط غير متاح','<div class="note">'+esc(e.message)+'</div><button class="btn" data-eb="back">إنشاء اختبار جديد</button>'));}else if(q.has('builder'))open(q.get('builder')==='errors'?'errors':'builder');
 }
-window.ExamBuilder={install,_test:{ranges,bankRows,selectRows,validSpec,encode,decode,fingerprint}};
+window.ExamBuilder={install,_test:{ranges,bankRows,selectRows,validSpec,encode,decode,fingerprint,attemptTime,chronology,resultPayload,importIdentity}};
 })();
 
