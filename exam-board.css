@@ -1,0 +1,29 @@
+@font-face{font-family:"Noto Naskh Arabic";font-weight:400;font-display:swap;src:url(fonts/noto-naskh-arabic-arabic-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Noto Naskh Arabic";font-weight:700;font-display:swap;src:url(fonts/noto-naskh-arabic-arabic-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Aref Ruqaa";font-weight:400;font-display:swap;src:url(fonts/aref-ruqaa-arabic-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Aref Ruqaa";font-weight:700;font-display:swap;src:url(fonts/aref-ruqaa-arabic-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Reem Kufi";font-weight:400;font-display:swap;src:url(fonts/reem-kufi-arabic-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Reem Kufi";font-weight:700;font-display:swap;src:url(fonts/reem-kufi-arabic-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Amiri";font-weight:400;font-display:swap;src:url(fonts/amiri-arabic-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Amiri";font-weight:700;font-display:swap;src:url(fonts/amiri-arabic-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Cairo";font-weight:400;font-display:swap;src:url(fonts/cairo-arabic-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Cairo";font-weight:700;font-display:swap;src:url(fonts/cairo-arabic-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Katibeh";font-weight:400;font-display:swap;src:url(fonts/katibeh-arabic-400-normal.woff2) format("woff2")}
+.xb{width:min(100%,1100px);height:97dvh;max-width:100%;max-height:97dvh;padding:8px;border:0;border-radius:12px;color:#173b60;background:#fff;box-sizing:border-box}
+.xb[open]{display:flex;flex-direction:column;gap:5px}.xb::backdrop{background:#173b60b0}
+.xb-h{display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:6px}.xb-hb{display:flex;flex-wrap:wrap;gap:5px}
+.xb button,.xb select,.xb input[type=text],.xb input[type=number],.xb textarea{font:inherit;font-size:14px;border:1px solid #8da9bb;background:#fff;color:#173b60;border-radius:8px;box-sizing:border-box}
+.xb button{min-height:38px;padding:3px 9px;cursor:pointer}.xb button[aria-pressed=true]{background:#d8edf8;border-color:#00558b;font-weight:700}.xb .pri{background:#0a7a3d;color:#fff;border-color:#0a7a3d}
+.xb select,.xb input{min-height:36px;padding:2px 6px;max-width:100%}.xb textarea{width:100%;padding:6px;font-size:16px}
+.xb-prob{max-height:10%;overflow:auto;font-size:14px;color:#334155;background:#f4f8fb;border-radius:8px;padding:4px 8px}
+.xb-tabs{display:flex;gap:5px;overflow-x:auto;flex-shrink:0}.xb-tabs button{white-space:nowrap}.xb-col{margin-inline-start:auto}
+.xb-panel{overflow:auto;max-height:36%;flex-shrink:0;border:1px solid #d7e3ea;border-radius:8px;padding:6px;background:#fafcfe}.xb-panel[hidden]{display:none}
+.xb-r{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:3px 0}.xb-r label{display:inline-flex;align-items:center;gap:4px;font-size:14px}
+.xb .xb-sym button{min-width:30px;min-height:32px;font-size:16px;padding:0 4px}.xb .xb-c{background:var(--c);min-width:34px;border:2px solid #ccc}.xb .xb-c[aria-pressed=true]{border-color:#000;box-shadow:0 0 0 2px #fff inset}.xb input[type=color]{width:40px;padding:0}
+.xb-f{border:1px solid #cfdde6;border-radius:8px;margin:5px 0;padding:4px 8px;display:flex;flex-wrap:wrap;gap:5px;align-items:center}.xb-f legend{font-weight:700;font-size:13px;padding:0 4px}
+.xb-prev{min-height:34px;padding:4px 8px;border:1px dashed #9db;border-radius:8px;direction:rtl;overflow:auto}
+.xb-st{margin:0;font-size:13px;color:#345;min-height:18px}
+.xb-wrap{flex:1;min-height:160px;overflow:auto;border:1px solid #8da9bb;border-radius:8px;background:#e9eff3;-webkit-overflow-scrolling:touch}
+.xb-wrap canvas{display:block;touch-action:none;cursor:crosshair}
+@media(max-width:560px){.xb{height:100dvh;max-height:100dvh;border-radius:0;padding:4px;gap:3px}.xb button{min-height:34px;font-size:13px;padding:2px 7px}.xb-panel{max-height:38%}.xb-prob{max-height:8%;font-size:12px}.xb-h strong{font-size:14px}.xb-hb{gap:3px}.xb-st{font-size:12px;min-height:0}}
+@media print{.xb{display:none!important}}
