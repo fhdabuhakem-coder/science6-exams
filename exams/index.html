@@ -24,6 +24,10 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 .grade-credit img{width:76px;height:76px;object-fit:cover;border-radius:50%;border:2px solid var(--pri);flex-shrink:0}
 .grade-credit small,.grade-credit strong{display:block;line-height:1.5}.grade-credit small{font-size:14px;color:var(--mute)}.grade-credit strong{font-size:18px}
 @media(max-width:560px){.tile-credit img{width:58px;height:58px}.tile-credit strong{font-size:13px}.grade-credit img{width:64px;height:64px}.grade-credit strong{font-size:16px}}
+/* Keep the two available primary grades next to each other at every screen size. */
+.primary-grades{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:600px){.primary-grades{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:920px){.primary-grades{grid-template-columns:repeat(6,minmax(0,1fr))}.primary-grades .tile{padding-inline:7px}}
 </style>
 <link rel="stylesheet" href="../exam-theme.css?v=theme3">
 </head>
@@ -60,7 +64,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
   function gradeById(id){return GRADES.filter(function(g){return g.id===id;})[0];}
   function home(){
     var h='<h2>اختر الصف</h2>',i=0;
-    STAGES.forEach(function(s){h+='<div class="stage">'+s[0]+'</div><div class="grid2">';s[1].forEach(function(){var g=GRADES[i++],has=SUBJ[g.id];h+='<a class="tile '+(has?'on':'off')+'" href="#/'+g.id+'">'+g.name.replace('الصف ','')+studentCredit(g.id,true)+'<small>'+(has?SUBJ[g.id].length+(SUBJ[g.id].length>1?' مواد':' مادة'):'قريباً')+'</small></a>';});h+='</div>';});
+    STAGES.forEach(function(s){h+='<div class="stage">'+s[0]+'</div><div class="grid2'+(s[0]==='المرحلة الابتدائية'?' primary-grades':'')+'">';s[1].forEach(function(){var g=GRADES[i++],has=SUBJ[g.id];h+='<a class="tile '+(has?'on':'off')+'" href="#/'+g.id+'">'+g.name.replace('الصف ','')+studentCredit(g.id,true)+'<small>'+(has?SUBJ[g.id].length+(SUBJ[g.id].length>1?' مواد':' مادة'):'قريباً')+'</small></a>';});h+='</div>';});
     h+='<div class="card" style="margin-top:16px"><div class="muted">تُضاف المواد والنماذج تدريجياً. الفصل الدراسي الأول للصفين الخامس والسادس أولاً، ثم بقية الصفوف.</div></div>';
     return h;
   }
