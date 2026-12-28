@@ -343,6 +343,7 @@
     }
     /* ===== أحداث اللوحة ===== */
     d.addEventListener('click', function (e) {
+      e.stopPropagation(); // Board tabs must not trigger the underlying exam navigation.
       var b = e.target.closest('button'); if (!b) return;
       if (b.dataset.tab) { S.tab = b.dataset.tab; S.collapsed = false; renderPanel(); return; }
       if (b.dataset.pen) { S.tool = 'pen'; S.pen = b.dataset.pen; S.pending = null; if (S.pen === 'marker') S.w = Math.max(S.w, 6); renderPanel(); status('اسحب للكتابة.'); return; }
