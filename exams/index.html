@@ -17,6 +17,13 @@
 .crumb{font-size:15px;margin-bottom:8px}.crumb a{color:var(--pri-d)}
 a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
 .acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.tile-credit{display:flex;flex-direction:column;align-items:center;gap:4px;margin:8px 0 4px;line-height:1.35}
+.tile-credit img{width:68px;height:68px;object-fit:cover;object-position:center;border-radius:50%;border:2px solid var(--pri);background:var(--card)}
+.tile-credit strong{display:block;font-size:14px;overflow-wrap:anywhere;color:var(--ink)}
+.grade-credit{display:flex;align-items:center;gap:14px;margin:0 0 16px;padding:14px 16px;border:1px solid var(--line);background:var(--card);border-radius:var(--r);color:var(--ink);text-align:right}
+.grade-credit img{width:76px;height:76px;object-fit:cover;border-radius:50%;border:2px solid var(--pri);flex-shrink:0}
+.grade-credit small,.grade-credit strong{display:block;line-height:1.5}.grade-credit small{font-size:14px;color:var(--mute)}.grade-credit strong{font-size:18px}
+@media(max-width:560px){.tile-credit img{width:58px;height:58px}.tile-credit strong{font-size:13px}.grade-credit img{width:64px;height:64px}.grade-credit strong{font-size:16px}}
 </style>
 <link rel="stylesheet" href="../exam-theme.css?v=theme3">
 </head>
@@ -35,6 +42,13 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
   var HUB=window.HUB||{drive:{}};
   var STAGES=[['المرحلة الابتدائية',['الأول','الثاني','الثالث','الرابع','الخامس','السادس'],'الابتدائي'],['المرحلة المتوسطة',['الأول','الثاني','الثالث'],'المتوسط'],['المرحلة الثانوية',['الأول','الثاني','الثالث'],'الثانوي']];
   var GRADES=[];STAGES.forEach(function(s){s[1].forEach(function(n){GRADES.push({id:'g'+(GRADES.length+1),name:'الصف '+n+' '+s[2],stage:s[0]});});});
+  var STUDENTS={g5:{name:'مازن عبدالله أحمد الوشيل',photo:'../img/mazen.webp'},g6:{name:'محمد عبدالله أحمد الوشيل',photo:'../img/student.webp'}};
+  function studentCredit(gid,tile){
+    var p=STUDENTS[gid];if(!p)return '';
+    var portrait='<img src="'+esc(p.photo)+'" width="'+(tile?68:76)+'" height="'+(tile?68:76)+'" alt="صورة الطالب '+esc(p.name)+'">';
+    if(tile)return '<span class="tile-credit">'+portrait+'<strong>'+esc(p.name)+'</strong></span>';
+    return '<div class="grade-credit">'+portrait+'<div><small>إعداد وتجميع الطالب</small><strong>'+esc(p.name)+'</strong></div></div>';
+  }
   var SUBJ={
     g5:[{id:'sci',name:'العلوم',term:'الفصل الدراسي الأول ١٤٤٨هـ',app:'../science5/',count:'١٣ نموذجاً + اختبار شامل بلا مكرر',zip:'../science5/downloads/sci5-all-word-files.zip',link:true}],
     g6:[{id:'sci',name:'العلوم',term:'الفصل الدراسي الأول ١٤٤٨هـ',app:'../'},{id:'math',name:'الرياضيات',term:'الفصل الدراسي الأول ١٤٤٨هـ',app:'../math/'},{id:'arabic',name:'لغتي',term:'الفصل الدراسي الأول ١٤٤٨هـ',app:'../arabic6/',count:'٩ نماذج مركزية',zip:'../arabic6/downloads/arabic6-all-word-files.zip',link:true},{id:'eng',name:'اللغة الإنجليزية',term:'الفصل الدراسي الأول ١٤٤٨هـ',app:'../english6/',count:'٤ نماذج تدريبية · ١١٠ بنود',link:true}]
@@ -46,13 +60,13 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
   function gradeById(id){return GRADES.filter(function(g){return g.id===id;})[0];}
   function home(){
     var h='<h2>اختر الصف</h2>',i=0;
-    STAGES.forEach(function(s){h+='<div class="stage">'+s[0]+'</div><div class="grid2">';s[1].forEach(function(){var g=GRADES[i++],has=SUBJ[g.id];h+='<a class="tile '+(has?'on':'off')+'" href="#/'+g.id+'">'+g.name.replace('الصف ','')+'<small>'+(has?SUBJ[g.id].length+(SUBJ[g.id].length>1?' مواد':' مادة'):'قريباً')+'</small></a>';});h+='</div>';});
+    STAGES.forEach(function(s){h+='<div class="stage">'+s[0]+'</div><div class="grid2">';s[1].forEach(function(){var g=GRADES[i++],has=SUBJ[g.id];h+='<a class="tile '+(has?'on':'off')+'" href="#/'+g.id+'">'+g.name.replace('الصف ','')+studentCredit(g.id,true)+'<small>'+(has?SUBJ[g.id].length+(SUBJ[g.id].length>1?' مواد':' مادة'):'قريباً')+'</small></a>';});h+='</div>';});
     h+='<div class="card" style="margin-top:16px"><div class="muted">تُضاف المواد والنماذج تدريجياً. الفصل الدراسي الأول للصفين الخامس والسادس أولاً، ثم بقية الصفوف.</div></div>';
     return h;
   }
   function grade(gid){
     var g=gradeById(gid); if(!g)return home();
-    var h='<div class="crumb"><a href="#/">الصفوف</a> › '+g.name+'</div><h2>'+g.name+'</h2>',ss=SUBJ[gid];
+    var h='<div class="crumb"><a href="#/">الصفوف</a> › '+g.name+'</div><h2>'+g.name+'</h2>'+studentCredit(gid,false),ss=SUBJ[gid];
     if(!ss)return h+'<div class="card"><div class="empty">لم تُضف مواد لهذا الصف بعد.</div></div>';
     h+='<div class="grid2">'+ss.map(function(s){return '<a class="tile on" href="#/'+gid+'/'+s.id+'">'+s.name+'<small>'+s.term+'</small></a>';}).join('')+'</div>';
     return h;
@@ -60,7 +74,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
   function subject(gid,sid){
     var g=gradeById(gid),s=(SUBJ[gid]||[]).filter(function(x){return x.id===sid;})[0]; if(!g||!s)return home();
     var key=gid+'-'+sid,drive=(HUB.drive||{})[key],dl=drive||s.zip;
-    var h='<div class="crumb"><a href="#/">الصفوف</a> › <a href="#/'+gid+'">'+g.name+'</a> › '+s.name+'</div><h2>'+s.name+' - '+g.name+'</h2><div class="muted" style="margin-bottom:10px">'+s.term+(s.count?' · '+s.count:'')+'</div>';
+    var h='<div class="crumb"><a href="#/">الصفوف</a> › <a href="#/'+gid+'">'+g.name+'</a> › '+s.name+'</div><h2>'+s.name+' - '+g.name+'</h2><div class="muted" style="margin-bottom:10px">'+s.term+(s.count?' · '+s.count:'')+'</div>'+studentCredit(gid,false);
     if(dl)h+='<div class="card"><h3>تحميل ملفات Word</h3><div class="muted">'+(drive?'ملفات النماذج على Google Drive.':'كل النماذج (أسئلة وإجابة) في ملف مضغوط.')+'</div><div style="margin-top:8px"><a class="btn sm" href="'+esc(dl)+'" '+(drive?'target="_blank" rel="noopener"':'download')+'>'+(drive?'فتح المجلد على Google Drive':'تحميل الكل')+'</a></div></div>';
     h+='<div class="acts"><a class="btn" href="'+s.app+'#questions">نماذج الأسئلة</a><a class="btn alt" href="'+s.app+'#answers">نماذج الإجابات بالشرح</a><a class="btn" href="'+s.app+'#questions">ابدأ كطالب: ادخل اسمك وحلّ</a><a class="btn alt" href="'+s.app+'?builder=1">إنشاء اختبار مخصص</a><a class="btn alt" href="'+s.app+'?builder=errors">اختبار من أخطاء الطالب</a><button class="btn alt" id="sup">مشرف / معلم / ولي أمر</button></div><div id="supbox"></div>';
     return h;
