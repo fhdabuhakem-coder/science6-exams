@@ -236,6 +236,7 @@
     const ex=examById(a.exam),log=aidRecord(a.aids,ex);
     if(!log)return '';
     if(log.off)return 'المساعدات معطّلة في هذا الاختبار';
+    if(a.aidByItem&&!log.off){const counts={hint:0,drop:0,explain:0};Object.values(a.aidByItem).forEach(v=>Object.keys(counts).forEach(k=>{if(v[k])counts[k]++}));return 'المساعدات المستخدمة: '+Object.keys(counts).map(k=>aidNames[k]+' '+ar(counts[k])).join(' • ');}
     const used=Object.keys(log),badge=used.length===3?'🏅 وسام المثابرة':'⭐'.repeat(3-used.length);
     return badge+'  •  المساعدات المستخدمة '+ar(used.length)+' من ٣'+used.map(k=>'\n'+aidNames[k]+' — السؤال '+idLabel(log[k])).join('');
   }
@@ -244,43 +245,40 @@
     return label?'<section class="card aidResult">'+escBr(label)+'</section>':'';
   }
   function aidText(a){let t=aidSummary(a);return t?'\n'+t+'\n\n':''}
+  function aideFor(c,id){return (c.aidByItem||{})[id]||{}}
+  function cutValue(c,id){return aideFor(c,id).drop||(c.aids&&c.aids.drop===id)}
+  function optionCount(it){return (it.options||it.picks||[]).length;}
   function toolPanel(ex,it){
-    if(!helpOn)return '';
-    const log=S.cur.aids,rec=aidData(ex,it),topic=kit.topics[rec[0]];
-    const controls=Object.keys(aidNames).filter(k=>k!=='drop'||it.type==='mcq'||it.picks).map(k=>{
+    const c=S.cur,log=aideFor(c,it.id),rec=aidData(ex,it),topic=kit.topics[rec[0]];
+    const controls=helpOn?Object.keys(aidNames).filter(k=>k!=='drop'||optionCount(it)>2).map(k=>{
       const icon={hint:'💡',drop:'✂️',explain:'📖'}[k];
-      return '<button type="button" class="aidBtn" data-help="'+k+'" data-item="'+esc(it.id)+'" '+(log[k]?'disabled':'')+'>'+icon+' '+aidNames[k]+'</button>';
-    }).join('');
-    return '<div class="aidLine">'+controls+'</div><div class="aidReply" role="status">'+
-      (log.hint===it.id?'<p><b>تلميح</b> · '+esc(topic[0])+'</p>':'')+
-      (log.drop===it.id?'<p>حُذف خيار واحد. اختر إجابتك من الخيارات المتبقية.</p>':'')+
-      (log.explain===it.id?'<p><b>شرح</b> · '+esc(topic[1])+'</p>':'')+'</div>';
+      return '<button type="button" class="aidBtn" data-help="'+k+'" data-item="'+esc(it.id)+'" '+(log[k]||invited&&c.aids[k]?'disabled':'')+'>'+icon+' '+aidNames[k]+'</button>';
+    }).join(''):'';
+    return '<div class="aidLine exam-aids">'+controls+'<button class="aidBtn" type="button" data-shared-board="'+esc(it.id)+'">🖊 سبورة</button></div><div class="aidReply" role="status">'+
+      (log.hint||c.aids.hint===it.id?'<p><b>تلميح</b> · '+esc(topic[0])+'</p>':'')+
+      (log.drop||c.aids.drop===it.id?'<p>حُذف خيار واحد. اختر إجابتك من الخيارات المتبقية.</p>':'')+
+      (log.explain||c.aids.explain===it.id?'<p><b>شرح</b> · '+esc(topic[1])+'</p>':'')+'</div>';
   }
-  function helpCount(){return 'المساعدات المتبقية '+ar(3-Object.keys(S.cur.aids).length)+' من ٣'}
+  function helpCount(){return invited?'المساعدات المتبقية '+ar(Math.max(0,3-Object.keys(S.cur.aids).length))+' من ٣':'التلميح والشرح وحذف خيار متاحة لكل سؤال'}
   document.addEventListener('click',function(e){
+    const board=e.target.closest('[data-shared-board]'),c=S.cur;if(board&&c){const it=itemsOf(examById(c.id)).find(i=>i.id===board.dataset.sharedBoard);if(it)ExamTools.board({key:invited?null:STORE+'-board-'+c.name+'-'+c.id+'-'+it.id,title:it.text});return;}
     const b=e.target.closest('[data-help]'),cur=S.cur;
     if(!b||!cur||!helpOn||b.disabled)return;
     const k=b.dataset.help,ex=examById(cur.id),it=itemsOf(ex).find(i=>i.id===b.dataset.item);
-    if(!it||!Object.hasOwn(aidNames,k)||cur.aids[k])return;
+    if(!it||!Object.hasOwn(aidNames,k)||invited&&cur.aids[k])return;
+    cur.aidByItem=cur.aidByItem||{};const log=cur.aidByItem[it.id]||={};if(log[k])return;
     const drop=aidData(ex,it)[1],box=document.getElementById('q-'+it.id);
-    if(k==='drop'){
-      if(!drop)return;
-      if(it.options?.length===2&&!confirm('لهذا السؤال خياران فقط. سيبقى خيار واحد بعد الحذف. هل تستخدم المساعدة؟'))return;
-      if(cur.ans[it.id]===drop)delete cur.ans[it.id];
-    }
-    cur.aids[k]=it.id;
-    box.outerHTML=renderItemForm(ex,it,cur.ans);
-    document.querySelectorAll('[data-help="'+k+'"]').forEach(btn=>btn.disabled=true);
-    $('#helpLeft').textContent=helpCount();
-    updateProg();snap();
-    const reply=document.getElementById('q-'+it.id).querySelector('.aidReply');
-    reply.tabIndex=-1;reply.focus({preventScroll:true});reply.scrollIntoView({block:'nearest'});
+    if(k==='drop'){if(!drop||optionCount(it)<=2)return;if(cur.ans[it.id]===drop)delete cur.ans[it.id];}
+    log[k]=true;if(!cur.aids[k])cur.aids[k]=it.id;box.outerHTML=renderItemForm(ex,it,cur.ans);
+    if(invited)document.querySelectorAll('[data-help="'+k+'"]').forEach(btn=>btn.disabled=true);
+    if($('#helpLeft'))$('#helpLeft').textContent=helpCount();updateProg();snap();
+    const reply=document.getElementById('q-'+it.id).querySelector('.aidReply');reply.tabIndex=-1;reply.focus({preventScroll:true});reply.scrollIntoView({block:'nearest'});
   });
   function renderItemForm(ex, it, ans) {
     var h = '<div class="q" id="q-' + esc(it.id) + '">' + head(ex, it);
     var v = ans[it.id] || '';
     if (it.type === 'mcq') {
-      h += it.options.filter(o=>!helpOn||S.cur.aids.drop!==it.id||o.k!==aidData(ex,it)[1]).map(function (o) {
+      h += it.options.filter(o=>!helpOn||!cutValue(S.cur,it.id)||o.k!==aidData(ex,it)[1]).map(function (o) {
         return '<label class="opt"><input type="radio" name="r-' + esc(it.id) + '" data-id="' + esc(it.id) + '" value="' + esc(o.k) + '"' + (v === o.k ? ' checked' : '') + '><span class="k">' + esc(o.k) + '</span><span>' + esc(o.t) + '</span></label>';
       }).join('');
     } else if (it.type === 'tf') {
@@ -289,7 +287,7 @@
       }).join('') + '</div>';
     } else if(it.picks){
       h+=it.picks.map((value,n)=>{
-        if(helpOn&&S.cur.aids.drop===it.id&&value===aidData(ex,it)[1])return '';
+        if(helpOn&&cutValue(S.cur,it.id)&&value===aidData(ex,it)[1])return '';
         return '<label class="opt"><input type="radio" name="r-'+esc(it.id)+'" data-id="'+esc(it.id)+'" value="'+esc(value)+'"'+(v===value?' checked':'')+'><span class="k">'+['أ','ب','ج'][n]+'</span><span>'+esc(value)+'</span></label>';
       }).join('');
     } else if(it.levels){
@@ -384,10 +382,21 @@
 
   /* ---------- الشاشات ---------- */
   var recipient='';
-  const shelf='https://science6-print-mw.verdantchrysanthemum2.chatgpt.site/';
+  function directLink(id){return location.origin+location.pathname+(id?'?model='+id:'');}
   function files(id){
-    return '<a style="text-decoration:none;display:inline-block" class="btn alt sm" target="_blank" rel="noopener noreferrer" href="'+shelf+(id?'#m'+id:'')+'">'+(id?'تحميل وطباعة • PDF وWord ورمز QR':'تحميل جميع نماذج العلوم ولوحة الرموز')+'</a>';
+    if(!id)return '<a class="btn alt sm" href="'+esc(directLink(''))+'">رابط جميع النماذج</a>';
+    return '<div class="row"><button class="btn alt sm" data-file-model="'+esc(id)+'">تحميل وطباعة</button><button class="btn alt sm" data-link-model="'+esc(id)+'">نسخ رابط النموذج</button></div>';
   }
+  document.addEventListener('click',async e=>{
+    const link=e.target.closest('[data-link-model]'),file=e.target.closest('[data-file-model]');if(link){const url=directLink(link.dataset.linkModel);try{await navigator.clipboard.writeText(url);link.textContent='تم النسخ';}catch{prompt('انسخ رابط النموذج',url)}return;}
+    if(!file)return;const ex=examById(file.dataset.fileModel);if(!ex)return;const d=document.createElement('dialog');d.className='sci-files';d.dir='rtl';d.innerHTML='<form method="dialog"><button class="btn alt">إغلاق</button></form><h2>العلوم – النموذج '+exNum(ex)+'</h2><label>رابط النموذج<input type="text" dir="ltr" readonly value="'+esc(directLink(ex.id))+'"></label><select id="science-edition"><option value="q">الأسئلة</option><option value="a">الإجابات والشرح</option></select><div class="row"><button class="btn" data-sci-export="print">طباعة أو حفظ PDF</button><button class="btn alt" data-sci-export="word">تنزيل Word</button></div><div role="status" id="science-export-status"></div>';document.body.append(d);d.onclose=()=>d.remove();d.showModal();
+    d.addEventListener('click',async ev=>{const b=ev.target.closest('[data-sci-export]');if(!b)return;const mode=d.querySelector('#science-edition').value,st=d.querySelector('#science-export-status');b.disabled=true;st.textContent='جارٍ إعداد الملف…';try{if(mode==='a')await getAnswers(ex.id);const root=document.createElement('section');root.id='paperReport';root.dir='rtl';root.innerHTML='<h1>علوم الصف السادس – النموذج '+exNum(ex)+'</h1><p>الفصل الدراسي الأول ١٤٤٨هـ · إعداد وتجميع الطالب محمد عبدالله أحمد الوشيل</p><p>الاسم ...................................................................</p>';
+        for(const sec of ex.sections){root.insertAdjacentHTML('beforeend','<h2>'+esc(sec.title)+'</h2>');for(const part of sec.parts){if(part.instruction)root.insertAdjacentHTML('beforeend','<p>'+esc(part.instruction)+'</p>');root.insertAdjacentHTML('beforeend',imgTag(ex,part.image));for(const it of part.items){let extra=it.options?it.options.map(o=>'<p>'+esc(o.k)+' – '+esc(o.t)+'</p>').join(''):it.type==='tf'?'<p>صح ( )　خطأ ( )</p>':it.picks?it.picks.map(o=>'<p>'+esc(o)+'</p>').join(''):it.type==='match'?matchChoices(it):'<p>................................................................................</p>';root.insertAdjacentHTML('beforeend',mode==='a'?reviewItem(ex,it,null,null):'<article>'+head(ex,it)+extra+'</article>')}}}
+        if(b.dataset.sciExport==='word'){await window.ExamWord.export(root,'science6-'+ex.id+'-'+mode+'.docx');st.textContent='تم تجهيز Word';}
+        else{d.close();document.body.appendChild(root);await Promise.all([...root.querySelectorAll('img')].map(im=>im.decode().catch(()=>{})));window.addEventListener('afterprint',()=>root.remove(),{once:true});window.print();}
+      }catch(err){st.textContent='تعذّر تجهيز الملف. تحقق من الاتصال وأعد المحاولة.';}finally{b.disabled=false;}
+    });
+  });
   function printable(t){
     return '<button class="btn alt sm" type="button" data-sheet>طباعة التقرير أو حفظه PDF</button><div hidden>'+esc(t)+'</div>';
   }
@@ -419,7 +428,7 @@
   function examView() {
     var c = S.cur, ex = examById(c.id), tot = units(ex).length;
     var h = '<div class="row" style="justify-content:space-between"><h2>النموذج ' + exNum(ex) + ' - ' + esc(S.name) + '</h2><button class="btn alt sm" data-act="home">رجوع للنماذج</button></div>';
-    h+='<div class="aidIntro">'+(helpOn?'اختر إجابتك بالضغط عليها. لك تلميح واحد وشرح واحد وحذف خيار واحد في كل محاولة. لا تُخصم درجات، والحذف للاختيار من متعدد فقط.':'المساعدات غير متاحة لهذا النموذج.')+'</div>';
+    h+='<div class="aidIntro">'+(helpOn?'اختر إجابتك بالضغط عليها. في التدريب الحر: تلميح وشرح وحذف خيار لكل سؤال. في رابط الاختبار المخصص تُحترم إعدادات المشرف. لا تُخصم درجات.':'المساعدات غير متاحة لهذا النموذج.')+'</div>';
     h += '<div class="prog">'+(helpOn?'<div id="helpLeft" role="status">'+helpCount()+'</div>':'')+'<div class="row" style="justify-content:space-between"><span>أجبت عن <b id="pc">' + ar(answeredCount(ex, c.ans)) + '</b> من ' + ar(tot) + '</span></div><div class="bar"><i id="pb" style="width:' + Math.round(answeredCount(ex, c.ans) / tot * 100) + '%"></i></div></div>';
     ex.sections.forEach(function (s) {
       h += '<div class="sec">' + esc(s.title) + '</div>';
@@ -589,7 +598,7 @@
       return;
     }
     var old = attFor(c.name, c.id); if (old) ATT.splice(ATT.indexOf(old), 1);
-    ATT.push({ name: c.name, exam: c.id, ts: new Date().toISOString(), ans: c.ans, choice:true, aids:c.aids, self: {}, man: {} });
+    ATT.push({ name: c.name, exam: c.id, ts: new Date().toISOString(), ans: c.ans, choice:true, aids:c.aids, aidByItem:c.aidByItem||{}, self: {}, man: {} });
     if(test)ATT[ATT.length-1].packet=active={exam:c.id,name:c.name,ans:c.ans,choice:true,aids:c.aids,attempt:hex(crypto.getRandomValues(new Uint8Array(16)))};
     S.cur = null; S.resId = c.id; S.view = 'sent'; S.rf = 'bad'; persist(); render(false);
   }
