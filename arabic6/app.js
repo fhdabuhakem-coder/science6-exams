@@ -356,7 +356,7 @@
     var t = pgText(Array.isArray(it.pg) ? it.pg.join('، ') : it.pg);
     return '<div class="src">المصدر: ' + (t ? esc(t) + ' من ' : '') + (les.none ? esc(les.ch) : 'كتاب لغتي - ' + esc(les.ln)) + '</div>';
   }
-  function offBadge(it) { return it.k.off ? '' : '<div class="note">إجابة مقترحة غير مأخوذة من مفتاح رسمي - راجعها المعلم</div>'; }
+  function offBadge(it) { return it.k.off ? '' : '<div class="note">إجابة مقترحة غير مأخوذة من مفتاح مرفق - راجعها المعلم</div>'; }
   function mark(g) { return g === 1 ? '✓' : g === 0 ? '✗' : '…'; }
 
   /* att == null: وضع «الإجابات» (الإجابة الصحيحة فقط). */
@@ -435,7 +435,7 @@
     if (S.link) h += '<div class="card hero"><b>هذا النموذج أُرسل إليك للحل</b><div class="muted">عند الإنهاء ترسل إجاباتك إلى ' + esc(maskMail(S.link.to)) + '. اكتب اسمك ثم ابدأ.</div></div>'; else h += linkCard();
     h += '<div class="grid">' + (S.link ? [examById(S.link.ex)].filter(Boolean) : examById(new URLSearchParams(location.search).get('model'))?[examById(new URLSearchParams(location.search).get('model'))]:EX).map(function (ex) {
       var us = units(ex).length, att = S.name ? attFor(S.name, ex.id) : null, rs = att && KEYS_OK ? result(ex, att) : null;
-      return '<div class="card exc"><div class="nm">' + exName(ex) + (ex.official ? '<span class="chip ok">مفتاح رسمي</span>' : '<span class="chip warn">إجابات مقترحة</span>') + '</div>' +
+      return '<div class="card exc"><div class="nm">' + exName(ex) + (ex.official ? '<span class="chip ok">مفتاح مرفق</span>' : '<span class="chip warn">إجابات مقترحة</span>') + '</div>' +
         '<div class="muted">' + ar(us) + ' بنداً للتصحيح</div>' + (ex.note ? '<div class="muted" style="margin-top:4px">' + esc(ex.note) + '</div>' : '') +
         (att && !KEYS_OK ? '<div style="margin:6px 0"><span class="chip ok">تم الإنهاء</span></div>' : '') + (rs ? '<div style="margin:6px 0"><span class="chip ' + (rs.pct >= 80 ? 'ok' : rs.pct >= 50 ? 'warn' : 'bad') + '">آخر نتيجة ' + ar(rs.pct) + '٪</span></div>' : '<div style="height:12px"></div>') +
         '<div class="row"><button class="btn sm" data-act="start" data-ex="' + ex.id + '">' + (rs ? 'أعد الحل' : 'ابدأ الحل') + '</button>' +
@@ -443,7 +443,7 @@
     }).join('') + '</div>';
     if (!S.link) h += '<h2 style="margin-top:22px">تحميل الملفات (Word و PDF)</h2><div class="card"><div class="muted">هذه ملفات الأرشيف الأصلية (قبل مراجعة الموقع). للتصحيح استخدم النسخة التفاعلية المحدثة. <a href="corrections.txt" target="_blank" rel="noopener">عرض التصحيحات</a>.</div><div class="grid" style="margin-top:8px">' + EX.map(function (ex) {
       var n = ex.id, nm = 'اختبار لغتي السادس ف1 - ' + exName(ex);
-      return '<div class="card exc"><div class="nm">' + exName(ex) + '</div><div class="row"><a class="btn sm" href="downloads/ar6-' + n + '-q.docx" download="' + nm + ' - نموذج الأسئلة.docx">أسئلة Word</a><a class="btn alt sm" href="downloads/ar6-' + n + '-a.docx" download="' + nm + ' - نموذج الإجابة.docx">إجابة Word</a></div><div class="row" style="margin-top:6px"><a class="btn sm" href="downloads/ar6-' + n + '-q.pdf" target="_blank" rel="noopener">أسئلة PDF</a><a class="btn alt sm" href="downloads/ar6-' + n + '-a.pdf" target="_blank" rel="noopener">إجابة PDF</a></div><div class="row" style="margin-top:8px"><button class="btn alt sm" data-act="printq" data-ex="' + n + '">طباعة الأسئلة المحدّثة</button><button class="btn alt sm" data-act="printa" data-ex="' + n + '">طباعة الإجابات المحدّثة</button></div></div>';
+      return '<div class="card exc"><div class="nm">' + exName(ex) + '</div><div class="row"><a class="btn sm" href="downloads/ar6-' + n + '-q.docx" download="' + nm + ' - نموذج الأسئلة.docx">أسئلة Word</a><a class="btn alt sm" href="downloads/ar6-' + n + '-a.docx" download="' + nm + ' - نموذج الإجابة.docx">إجابة Word</a></div><div class="row" style="margin-top:6px"><a class="btn sm" href="downloads/ar6-' + n + '-q.pdf" target="_blank" rel="noopener">أسئلة PDF</a><a class="btn alt sm" href="downloads/ar6-' + n + '-a.pdf" target="_blank" rel="noopener">إجابة PDF</a></div><div class="row" style="margin-top:8px"><button class="btn alt sm" data-act="printq" data-ex="' + n + '">طباعة الأسئلة المحدّثة</button><button class="btn alt sm" data-act="printa" data-ex="' + n + '">طباعة الإجابات المحدّثة</button></div><div class="row" style="margin-top:8px"><button class="btn alt sm" data-act="wordq" data-ex="' + n + '">Word أسئلة محدّثة</button><button class="btn alt sm" data-act="worda" data-ex="' + n + '">Word إجابات محدّثة</button></div></div>';
     }).join('') + '</div><div class="row" style="margin-top:10px"><a class="btn sm" href="downloads/arabic6-all-word-files.zip" download="لغتي السادس - كل ملفات Word.zip">تحميل كل Word (مضغوط)</a><a class="btn sm" href="downloads/arabic6-all-pdf-files.zip" download="لغتي السادس - كل ملفات PDF.zip">تحميل كل PDF (مضغوط)</a></div></div>';
     return h + '<div class="card builder-entry"><h3>اختبارات ذكية</h3><div class="row"><button class="btn" data-exam-builder="builder">إنشاء اختبار مخصص</button><button class="btn alt" data-exam-builder="errors">اختبار من أخطاء الطالب</button></div></div>';
   }
@@ -661,7 +661,7 @@
       .then(function (j) { if (j && j.ok) { st.innerHTML = '<div class="tip good">تم الإرسال. لم يُحفظ البريد في أي مكان.</div>'; var m = $('#mailto'); if (m) m.value = ''; } else fallback('تعذّر الإرسال' + (j && j.err ? ' (' + esc(j.err) + ')' : '') + '. يمكنك نسخ الرسالة وإرسالها يدوياً.'); })
       .catch(function () { fallback('تعذّر الاتصال بخدمة البريد. يمكنك نسخ الرسالة وإرسالها يدوياً.'); });
   }
-  function printUpdated(ex, answers) {
+  async function printUpdated(ex, answers, word) {
     var root=document.createElement('div');root.id='ar6-print';root.dir='rtl';
     root.innerHTML='<h1>لغتي السادس – '+esc(exName(ex))+(answers?' – الإجابات المحدّثة':' – الأسئلة المحدّثة')+'</h1><p>الفصل الدراسي الأول ١٤٤٨هـ</p>';
     ex.sections.forEach(function(sec){
@@ -674,6 +674,7 @@
         });
       });
     });
+    if(word){if(!window.ExamWord)throw Error('لم يكتمل تحميل خدمة Word.');await window.ExamWord.export(root,'ar6-'+ex.id+'-'+(answers?'answers':'questions')+'-updated.docx');return;}
     document.body.appendChild(root);
     try { window.print(); } finally { root.remove(); }
   }
@@ -681,7 +682,7 @@
     var t = e.target.closest('[data-tab],[data-act]'); if (!t) return;
     if (t.dataset.tab) return setTab(t.dataset.tab);
     var a = t.dataset.act; if(a==='directlink'){var url=modelLink(t.dataset.ex);if(navigator.clipboard)navigator.clipboard.writeText(url).then(()=>t.textContent='تم النسخ').catch(()=>prompt('انسخ الرابط',url));else prompt('انسخ الرابط',url);return;}
-    if (a==='printq'||a==='printa') { printUpdated(examById(t.dataset.ex),a==='printa');return; }
+    if (['printq','printa','wordq','worda'].includes(a)) { t.disabled=true;printUpdated(examById(t.dataset.ex),a==='printa'||a==='worda',a.startsWith('word')).catch(()=>alert('تعذّر تجهيز الملف. حدّث الصفحة وأعد المحاولة.')).finally(()=>t.disabled=false);return; }
     if (a === 'package') { var at0=curAtt(); if(at0)downloadPackage(at0); return; }
     if (a === 'hint') { doHint(t.dataset.id); return; }
     if (a === 'explain') {
@@ -787,7 +788,7 @@
 
   if(window.ExamBuilder)ExamBuilder.install({
     subject:'ar6',name:'لغتي الصف السادس',disabled:false,exams:()=>EX,allExams:()=>EX.concat(VEX),lessons:LES.concat([OUT,NEWT,NA]),prepare:async()=>{if(!KEYS_OK)throw Error('تعذر تحميل مفاتيح الإجابات. حدّث الصفحة.');},
-    attempts:()=>REV&&REV.att?ATT.concat([REV.att]):ATT,decode:decodeAtt,currentName:()=>S.rn||S.name||'',units:units,grade:gradeUnit,format:escBr,img:imgTag,table:tableTag,matchChoices:matchChoices,hint:row=>hintText(row.it)
+    attempts:()=>REV&&REV.att?ATT.concat([REV.att]):ATT,decode:decodeAtt,currentName:()=>S.tab==='report'?S.rn||S.name||'':S.tab==='supervisor'&&REV?.att?REV.att.name:S.name||'',units:units,grade:gradeUnit,format:escBr,img:imgTag,table:tableTag,matchChoices:matchChoices,hint:row=>hintText(row.it)
   });
   var hot = window.claude && window.claude.hot;
   if (hot && hot.ready) hot.ready(function (d) { start(d && d.S ? d : null); }); else start(null);

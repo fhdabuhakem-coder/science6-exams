@@ -359,7 +359,7 @@
     if (it.type === 'cells') { if (att.man && att.man[u.uid]) return 1; return fillOk(a[u.uid], (k.accept && k.accept[u.i]) || [k.a[u.i]]) ? 1 : 0; }
     if (it.type === 'match') return a[u.uid] === k.a[u.i] ? 1 : 0;
     var s = att.self && att.self[u.uid];
-    return s === 1 ? 1 : s === 0 ? 0 : null;
+    return s === 1 ? 1 : s === 0 ? 0 : !String(a[it.id]||'').trim() ? 0 : null;
   }
   function result(ex, att) {
     var us = units(ex), r = { tot: 0, ok: 0, bad: 0, pend: 0, byL: {}, g: {} };
@@ -521,7 +521,7 @@
     var t = pgText(Array.isArray(it.pg) ? it.pg.join('، ') : it.pg);
     return '<div class="src">المصدر: ' + (t ? esc(t) + ' من ' : '') + (les.none ? esc(les.ch) : 'كتاب الرياضيات - ' + esc(les.ln)) + '</div>';
   }
-  function offBadge(it) { return it.k.off ? '' : '<div class="note">إجابة مقترحة غير مأخوذة من مفتاح رسمي - راجعها المعلم</div>'; }
+  function offBadge(it) { return it.k.off ? '' : '<div class="note">إجابة مقترحة غير مأخوذة من مفتاح مرفق - راجعها المعلم</div>'; }
   function mark(g) { return g === 1 ? '✓' : g === 0 ? '✗' : '…'; }
 
   /* att == null: وضع «الإجابات» (الإجابة الصحيحة فقط). */
@@ -587,7 +587,7 @@
     h+='<div class="card"><label>بريد ولي الأمر أو المعلم (اختياري)<input type="email" dir="ltr" class="field" id="recipient" placeholder="name@example.com"></label><label>طريقة الحل<select class="field" id="mode"><option value="practice">تدريب مع المساعدات</option><option value="timed">اختبار بمؤقت دون مساعدات</option></select></label><label id="duration" hidden>المدة بالدقائق<select id="mins"><option>15</option><option selected>30</option><option>45</option><option>60</option><option>90</option></select></label>يُحفظ تقدمك تلقائيًا. للمتابعة اختر نفس الاسم والنموذج.</div>'+(examById(target)?'<a href="./">عرض جميع النماذج</a>':'');
     h += '<div class="grid">' + (examById(target)?[examById(target)]:EX).map(function (ex) {
       var us = units(ex).length, att = S.name ? attFor(S.name, ex.id) : null, rs = att && KEYS_OK ? result(ex, att) : null;
-      return '<div class="card exc"><div class="nm">النموذج ' + exNum(ex) + (ex.official ? '<span class="chip ok">مفتاح رسمي</span>' : '<span class="chip warn">إجابات مقترحة</span>') + (ex.teacher ? '<span class="chip">نموذج من معلم</span>' : '') + '</div>' + (ex.label ? '<div class="muted" style="font-weight:700">' + esc(ex.label) + '</div>' : '') +
+      return '<div class="card exc"><div class="nm">النموذج ' + exNum(ex) + (ex.official ? '<span class="chip ok">مفتاح مرفق</span>' : '<span class="chip warn">إجابات مقترحة</span>') + (ex.teacher ? '<span class="chip">نموذج من معلم</span>' : '') + '</div>' + (ex.label ? '<div class="muted" style="font-weight:700">' + esc(ex.label) + '</div>' : '') +
         '<div class="muted">' + ar(us) + ' بنداً للتصحيح</div>' +
         (att && !KEYS_OK ? '<div style="margin:6px 0"><span class="chip ok">تم الإنهاء</span></div>' : '') + (rs ? '<div style="margin:6px 0"><span class="chip ' + (rs.pct >= 80 ? 'ok' : rs.pct >= 50 ? 'warn' : 'bad') + '">آخر نتيجة ' + ar(rs.pct) + '٪</span></div>' : '<div style="height:12px"></div>') +
         '<div class="row"><button class="btn sm" data-act="start" data-ex="' + ex.id + '">' + (rs ? 'أعد الحل' : 'ابدأ الحل') + '</button>' +
@@ -983,7 +983,7 @@ async function word(ex,mode,all,title,sub,name){
 
   if(window.ExamBuilder)ExamBuilder.install({
     subject:'math6',name:'رياضيات الصف السادس',disabled:false,exams:()=>EX,allExams:()=>EX,lessons:LES.concat([OUT,NA]),prepare:async()=>{if(!KEYS_OK)throw Error('تعذر تحميل مفاتيح الإجابات. حدّث الصفحة.');},
-    attempts:()=>REV&&REV.att?ATT.concat([REV.att]):ATT,decode:decodeAtt,currentName:()=>S.rn||S.name||'',units:units,grade:gradeUnit,format:escBr,img:imgTag,table:tableTag,matchChoices:matchChoices,hint:row=>hint(row.it)
+    attempts:()=>REV&&REV.att?ATT.concat([REV.att]):ATT,decode:decodeAtt,currentName:()=>S.tab==='report'?S.rn||S.name||'':S.tab==='supervisor'&&REV?.att?REV.att.name:S.name||'',units:units,grade:gradeUnit,format:escBr,img:imgTag,table:tableTag,matchChoices:matchChoices,hint:row=>hint(row.it)
   });
   var hot = window.claude && window.claude.hot;
   if (hot && hot.ready) hot.ready(function (d) { start(d && d.S ? d : null); }); else start(null);

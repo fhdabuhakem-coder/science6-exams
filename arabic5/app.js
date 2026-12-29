@@ -2,6 +2,7 @@
 (function () {
   'use strict';
   var EX = window.EXAMS || [];
+  if(EX[0]?.id==="01")EX[0].note=(EX[0].note?EX[0].note+" · ":"")+"تم تصحيح أسئلة الإملاء المتداخلة؛ يُرجى إعادة حل النموذج إن حللته قبل المراجعة.";
   var VEX = [];
   var STORE = 'ar5-exams-v1';
   var CFG = window.CONFIG || {};
@@ -169,7 +170,7 @@
   }
   function downloadPackage(att) {
     var url=URL.createObjectURL(new Blob([JSON.stringify(packageAtt(att))],{type:'application/json'})), a=document.createElement('a');
-    a.href=url;a.download='lugati6-'+att.exam+'-answers.json';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url);},30000);
+    a.href=url;a.download='lugati5-'+att.exam+'-answers.json';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url);},30000);
   }
   function ansText(it, att) {
     var a = att.ans || {}, v = a[it.id] || '';
@@ -233,7 +234,7 @@
       r.onsuccess=function(){
         var st=r.result;
         if(st){(st.attempts||[]).forEach(function(x){var a=ATT.find(function(y){return y.ts===x.ts&&y.name===x.name&&y.exam===x.exam;});if(a)a.pics=x.pics||{};});
-        if(st.draft && examById(st.draft.id)&&!S.cur && (!S.link || S.link.ex===st.draft.id)){S.cur=st.draft;S.cur.pendingPhotos=0;S.name=st.draft.name;}}
+        if(st.draft && examById(st.draft.id)&&!S.cur && (!S.link || S.link.ex===st.draft.id)){S.cur=st.draft;S.cur.pendingPhotos=0;S.name=st.draft.name;if(S.cur.id==='01'&&S.cur.auditRevision!==3){for(const id of ['3-1','3-2','3-3','3-4']){for(const group of ['ans','hint','cut','explained','questionInk'])if(S.cur[group])delete S.cur[group][id];}S.cur.auditRevision=3;}}}
         done();
       };r.onerror=function(){photoSaveFailed=true;done();};
     },function(){photoSaveFailed=true;done();});
@@ -356,7 +357,7 @@
     var t = pgText(Array.isArray(it.pg) ? it.pg.join('، ') : it.pg);
     return '<div class="src">المصدر: ' + (t ? esc(t) + ' من ' : '') + (les.none ? esc(les.ch) : 'كتاب لغتي - ' + esc(les.ln)) + '</div>';
   }
-  function offBadge(it) { return it.k.off ? '' : '<div class="note">إجابة مقترحة غير مأخوذة من مفتاح رسمي - راجعها المعلم</div>'; }
+  function offBadge(it) { return it.k.off ? '' : '<div class="note">إجابة مقترحة غير مأخوذة من مفتاح مرفق - راجعها المعلم</div>'; }
   function mark(g) { return g === 1 ? '✓' : g === 0 ? '✗' : '…'; }
 
   /* att == null: وضع «الإجابات» (الإجابة الصحيحة فقط). */
@@ -435,7 +436,7 @@
     if (S.link) h += '<div class="card hero"><b>هذا النموذج أُرسل إليك للحل</b><div class="muted">عند الإنهاء ترسل إجاباتك إلى ' + esc(maskMail(S.link.to)) + '. اكتب اسمك ثم ابدأ.</div></div>'; else h += linkCard();
     h += '<div class="grid">' + (S.link ? [examById(S.link.ex)].filter(Boolean) : examById(new URLSearchParams(location.search).get('model'))?[examById(new URLSearchParams(location.search).get('model'))]:EX).map(function (ex) {
       var us = units(ex).length, att = S.name ? attFor(S.name, ex.id) : null, rs = att && KEYS_OK ? result(ex, att) : null;
-      return '<div class="card exc"><div class="nm">' + exName(ex) + (ex.official ? '<span class="chip ok">مفتاح رسمي</span>' : '<span class="chip warn">إجابات مقترحة</span>') + '</div>' +
+      return '<div class="card exc"><div class="nm">' + exName(ex) + (ex.official ? '<span class="chip ok">مفتاح مرفق</span>' : '<span class="chip warn">إجابات مقترحة</span>') + '</div>' +
         '<div class="muted">' + ar(us) + ' بنداً للتصحيح</div>' + (ex.note ? '<div class="muted" style="margin-top:4px">' + esc(ex.note) + '</div>' : '') +
         (att && !KEYS_OK ? '<div style="margin:6px 0"><span class="chip ok">تم الإنهاء</span></div>' : '') + (rs ? '<div style="margin:6px 0"><span class="chip ' + (rs.pct >= 80 ? 'ok' : rs.pct >= 50 ? 'warn' : 'bad') + '">آخر نتيجة ' + ar(rs.pct) + '٪</span></div>' : '<div style="height:12px"></div>') +
         '<div class="row"><button class="btn sm" data-act="start" data-ex="' + ex.id + '">' + (rs ? 'أعد الحل' : 'ابدأ الحل') + '</button>' +
@@ -443,7 +444,7 @@
     }).join('') + '</div>';
     if (!S.link) h += '<h2 style="margin-top:22px">تحميل الملفات (Word و PDF)</h2><div class="card"><div class="muted">هذه ملفات الأرشيف الأصلية (قبل مراجعة الموقع). للتصحيح استخدم النسخة التفاعلية المحدثة. <a href="corrections.txt" target="_blank" rel="noopener">عرض التصحيحات</a>.</div><div class="grid" style="margin-top:8px">' + EX.map(function (ex) {
       var n = ex.id, nm = 'اختبار لغتي الخامس ف1 - ' + exName(ex);
-      return '<div class="card exc"><div class="nm">' + exName(ex) + '</div><div class="row"><a class="btn sm" href="downloads/ar5-' + n + '-q.docx" download="' + nm + ' - نموذج الأسئلة.docx">أسئلة Word</a><a class="btn alt sm" href="downloads/ar5-' + n + '-a.docx" download="' + nm + ' - نموذج الإجابة.docx">إجابة Word</a></div><div class="row" style="margin-top:6px"><a class="btn sm" href="downloads/ar5-' + n + '-q.pdf" target="_blank" rel="noopener">أسئلة PDF</a><a class="btn alt sm" href="downloads/ar5-' + n + '-a.pdf" target="_blank" rel="noopener">إجابة PDF</a></div><div class="row" style="margin-top:8px"><button class="btn alt sm" data-act="printq" data-ex="' + n + '">طباعة الأسئلة المحدّثة</button><button class="btn alt sm" data-act="printa" data-ex="' + n + '">طباعة الإجابات المحدّثة</button></div></div>';
+      return '<div class="card exc"><div class="nm">' + exName(ex) + '</div><div class="row"><a class="btn sm" href="downloads/ar5-' + n + '-q.docx" download="' + nm + ' - نموذج الأسئلة.docx">أسئلة Word</a><a class="btn alt sm" href="downloads/ar5-' + n + '-a.docx" download="' + nm + ' - نموذج الإجابة.docx">إجابة Word</a></div><div class="row" style="margin-top:6px"><a class="btn sm" href="downloads/ar5-' + n + '-q.pdf" target="_blank" rel="noopener">أسئلة PDF</a><a class="btn alt sm" href="downloads/ar5-' + n + '-a.pdf" target="_blank" rel="noopener">إجابة PDF</a></div><div class="row" style="margin-top:8px"><button class="btn alt sm" data-act="printq" data-ex="' + n + '">طباعة الأسئلة المحدّثة</button><button class="btn alt sm" data-act="printa" data-ex="' + n + '">طباعة الإجابات المحدّثة</button></div><div class="row" style="margin-top:8px"><button class="btn alt sm" data-act="wordq" data-ex="' + n + '">Word أسئلة محدّثة</button><button class="btn alt sm" data-act="worda" data-ex="' + n + '">Word إجابات محدّثة</button></div></div>';
     }).join('') + '</div><div class="row" style="margin-top:10px"><a class="btn sm" href="downloads/arabic5-all-word-files.zip" download="لغتي الخامس - كل ملفات Word.zip">تحميل كل Word (مضغوط)</a><a class="btn sm" href="downloads/arabic5-all-pdf-files.zip" download="لغتي الخامس - كل ملفات PDF.zip">تحميل كل PDF (مضغوط)</a></div></div>';
     return h + '<div class="card builder-entry"><h3>اختبارات ذكية</h3><div class="row"><button class="btn" data-exam-builder="builder">إنشاء اختبار مخصص</button><button class="btn alt" data-exam-builder="errors">اختبار من أخطاء الطالب</button></div></div>';
   }
@@ -485,6 +486,7 @@
     h += '<div class="card hero"><div class="big">' + ar(r.pct) + '٪</div><div class="lvl" style="color:var(--' + (lv.c === 'h' ? 'ok' : lv.c === 'm' ? 'warn' : 'bad') + ')">' + lv.n + '</div><div>' + esc(lv.t) + '</div>' +
       '<div class="stats"><span class="stat">صحيحة: ' + ar(r.ok) + '</span><span class="stat">خاطئة: ' + ar(r.bad) + '</span>' + (r.pend ? '<span class="stat">بانتظار التقييم: ' + ar(r.pend) + '</span>' : '') + '</div>' +
       (r.pend ? '<div class="note">' + ar(r.pend) + ' بنداً كتابياً أو مصوراً ينتظر التقييم. النسبة مؤقتة حتى يقيّم الطالب أو المشرف هذه الإجابات، ولا تُصحّح الصور تلقائيًا.</div>' : '') + '</div>';
+    if(att.exam==='01'&&Number(att.revision||0)<3)h+='<div class="note">محاولة قبل إصلاح تداخل أربعة معرّفات؛ لا يمكن استعادة إجاباتها المنفصلة. أعد النموذج لتحصل على درجة دقيقة.</div>';
     if ((att.exam==='05'||att.exam==='09') && !att.revision) h += '<div class="note">هذه نتيجة محسوبة بالمفتاح المصحح حديثًا؛ قد تختلف عن نتيجتك السابقة. يُفضّل إعادة حل النموذج.</div>';
     h += lessonsBlock(r.byL, true);
     h += '<h2>أسئلتك</h2><div class="tabs"><button data-act="rf" data-v="bad" aria-pressed="' + (S.rf === 'bad') + '">الأخطاء وما ينتظر التقييم</button><button data-act="rf" data-v="all" aria-pressed="' + (S.rf === 'all') + '">كل الأسئلة</button></div>';
@@ -623,7 +625,7 @@
       return;
     }
     var old = attFor(c.name, c.id); if (old) ATT.splice(ATT.indexOf(old), 1);
-    ATT.push({ name: c.name, exam: c.id, ts: new Date().toISOString(), revision: 2, ans: c.ans, pics: c.pics || {}, hint: c.hint || {}, cut: c.cut || {}, explained: c.explained || {}, self: {}, man: {} });
+    ATT.push({ name: c.name, exam: c.id, ts: new Date().toISOString(), revision: 3, ans: c.ans, pics: c.pics || {}, hint: c.hint || {}, cut: c.cut || {}, explained: c.explained || {}, self: {}, man: {} });
     S.cur = null; S.resId = c.id; S.view = KEYS_OK ? 'result' : 'sent'; S.rf = 'bad'; persist(); render(false);
   }
   function picList(att) { var o = []; Object.keys(att.pics || {}).forEach(function (id) { att.pics[id].forEach(function (d, i) { o.push({ name: 'سؤال-' + id + '-' + (i + 1) + '.jpg', id: id, data: d }); }); }); return o; }
@@ -650,7 +652,7 @@
     }
     if (!CFG.MAIL_ENDPOINT && imgs.length && navigator.canShare) {
       try {
-        var files = [new File([text], 'إجابات-الطالب.txt', { type: 'text/plain' }), new File([JSON.stringify(packageAtt(att))], 'lugati6-'+att.exam+'-answers.json', {type:'application/json'})];
+        var files = [new File([text], 'إجابات-الطالب.txt', { type: 'text/plain' }), new File([JSON.stringify(packageAtt(att))], 'lugati5-'+att.exam+'-answers.json', {type:'application/json'})];
         if (navigator.canShare({ files: files })) { navigator.share({ files: files, title: subject, text: 'اختر تطبيق البريد وأرسلها إلى ' + to }).then(function () { st.innerHTML = '<div class="tip good">تم فتح المشاركة. اختر البريد وأرسل إلى ' + esc(to) + '.</div>'; }, function () { fallback('أُلغيت المشاركة. يمكنك المحاولة مرة أخرى أو النسخ يدوياً.'); }); return; }
       } catch (er9) { /* ننتقل للنسخ اليدوي */ }
     }
@@ -661,7 +663,7 @@
       .then(function (j) { if (j && j.ok) { st.innerHTML = '<div class="tip good">تم الإرسال. لم يُحفظ البريد في أي مكان.</div>'; var m = $('#mailto'); if (m) m.value = ''; } else fallback('تعذّر الإرسال' + (j && j.err ? ' (' + esc(j.err) + ')' : '') + '. يمكنك نسخ الرسالة وإرسالها يدوياً.'); })
       .catch(function () { fallback('تعذّر الاتصال بخدمة البريد. يمكنك نسخ الرسالة وإرسالها يدوياً.'); });
   }
-  function printUpdated(ex, answers) {
+  async function printUpdated(ex, answers, word) {
     var root=document.createElement('div');root.id='ar5-print';root.dir='rtl';
     root.innerHTML='<h1>لغتي الخامس – '+esc(exName(ex))+(answers?' – الإجابات المحدّثة':' – الأسئلة المحدّثة')+'</h1><p>الفصل الدراسي الأول ١٤٤٨هـ</p>';
     ex.sections.forEach(function(sec){
@@ -674,6 +676,7 @@
         });
       });
     });
+    if(word){if(!window.ExamWord)throw Error('لم يكتمل تحميل خدمة Word.');await window.ExamWord.export(root,'ar5-'+ex.id+'-'+(answers?'answers':'questions')+'-updated.docx');return;}
     document.body.appendChild(root);
     try { window.print(); } finally { root.remove(); }
   }
@@ -681,7 +684,7 @@
     var t = e.target.closest('[data-tab],[data-act]'); if (!t) return;
     if (t.dataset.tab) return setTab(t.dataset.tab);
     var a = t.dataset.act; if(a==='directlink'){var url=modelLink(t.dataset.ex);if(navigator.clipboard)navigator.clipboard.writeText(url).then(()=>t.textContent='تم النسخ').catch(()=>prompt('انسخ الرابط',url));else prompt('انسخ الرابط',url);return;}
-    if (a==='printq'||a==='printa') { printUpdated(examById(t.dataset.ex),a==='printa');return; }
+    if (['printq','printa','wordq','worda'].includes(a)) { t.disabled=true;printUpdated(examById(t.dataset.ex),a==='printa'||a==='worda',a.startsWith('word')).catch(()=>alert('تعذّر تجهيز الملف. حدّث الصفحة وأعد المحاولة.')).finally(()=>t.disabled=false);return; }
     if (a === 'package') { var at0=curAtt(); if(at0)downloadPackage(at0); return; }
     if (a === 'hint') { doHint(t.dataset.id); return; }
     if (a === 'explain') {
@@ -698,7 +701,7 @@
     if (a === 'start') {
       var nm = (($('#nm') || {}).value || '').trim(); S.name = nm;
       if (!nm) { var er = $('#nmerr'); if (er) er.hidden = false; var inp = $('#nm'); if (inp) inp.focus(); return; }
-      S.cur = { id: t.dataset.ex, name: nm, ans: {}, pics: {} }; S.view = null; persist(); render(false);
+      S.cur = { id: t.dataset.ex, name: nm, ans: {}, pics: {}, auditRevision:3 }; S.view = null; persist(); render(false);
     } else if (a === 'home') { S.cur = null; S.view = null; REV = null; storePhotos(); render(false); }
     else if (a === 'back') { render(true); }
     else if (a === 'finish') finish(!!t.dataset.force);
@@ -787,7 +790,7 @@
 
   if(window.ExamBuilder)ExamBuilder.install({
     subject:'ar5',name:'لغتي الصف الخامس',disabled:false,exams:()=>EX,allExams:()=>EX.concat(VEX),lessons:LES.concat([OUT,NEWT,NA]),prepare:async()=>{if(!KEYS_OK)throw Error('تعذر تحميل مفاتيح الإجابات. حدّث الصفحة.');},
-    attempts:()=>REV&&REV.att?ATT.concat([REV.att]):ATT,decode:decodeAtt,currentName:()=>S.rn||S.name||'',units:units,grade:gradeUnit,format:escBr,img:imgTag,table:tableTag,matchChoices:matchChoices,hint:row=>hintText(row.it)
+    attempts:()=>REV&&REV.att?ATT.concat([REV.att]):ATT,decode:decodeAtt,currentName:()=>S.tab==='report'?S.rn||S.name||'':S.tab==='supervisor'&&REV?.att?REV.att.name:S.name||'',units:units,grade:gradeUnit,format:escBr,img:imgTag,table:tableTag,matchChoices:matchChoices,hint:row=>hintText(row.it)
   });
   var hot = window.claude && window.claude.hot;
   if (hot && hot.ready) hot.ready(function (d) { start(d && d.S ? d : null); }); else start(null);
