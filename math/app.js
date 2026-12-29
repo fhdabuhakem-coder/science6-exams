@@ -587,7 +587,7 @@
     h+='<div class="card"><label>بريد ولي الأمر أو المعلم (اختياري)<input type="email" dir="ltr" class="field" id="recipient" placeholder="name@example.com"></label><label>طريقة الحل<select class="field" id="mode"><option value="practice">تدريب مع المساعدات</option><option value="timed">اختبار بمؤقت دون مساعدات</option></select></label><label id="duration" hidden>المدة بالدقائق<select id="mins"><option>15</option><option selected>30</option><option>45</option><option>60</option><option>90</option></select></label>يُحفظ تقدمك تلقائيًا. للمتابعة اختر نفس الاسم والنموذج.</div>'+(examById(target)?'<a href="./">عرض جميع النماذج</a>':'');
     h += '<div class="grid">' + (examById(target)?[examById(target)]:EX).map(function (ex) {
       var us = units(ex).length, att = S.name ? attFor(S.name, ex.id) : null, rs = att && KEYS_OK ? result(ex, att) : null;
-      return '<div class="card exc"><div class="nm">النموذج ' + exNum(ex) + (ex.official ? '<span class="chip ok">مفتاح رسمي</span>' : '<span class="chip warn">إجابات مقترحة</span>') + '</div>' +
+      return '<div class="card exc"><div class="nm">النموذج ' + exNum(ex) + (ex.official ? '<span class="chip ok">مفتاح رسمي</span>' : '<span class="chip warn">إجابات مقترحة</span>') + (ex.teacher ? '<span class="chip">نموذج من معلم</span>' : '') + '</div>' + (ex.label ? '<div class="muted" style="font-weight:700">' + esc(ex.label) + '</div>' : '') +
         '<div class="muted">' + ar(us) + ' بنداً للتصحيح</div>' +
         (att && !KEYS_OK ? '<div style="margin:6px 0"><span class="chip ok">تم الإنهاء</span></div>' : '') + (rs ? '<div style="margin:6px 0"><span class="chip ' + (rs.pct >= 80 ? 'ok' : rs.pct >= 50 ? 'warn' : 'bad') + '">آخر نتيجة ' + ar(rs.pct) + '٪</span></div>' : '<div style="height:12px"></div>') +
         '<div class="row"><button class="btn sm" data-act="start" data-ex="' + ex.id + '">' + (rs ? 'أعد الحل' : 'ابدأ الحل') + '</button>' +
@@ -598,6 +598,7 @@
   function examView() {
     var c = S.cur, ex = examById(c.id), tot = units(ex).length;
     var h = '<div class="row" style="justify-content:space-between"><h2>النموذج ' + exNum(ex) + ' - ' + esc(S.name) + '</h2><button class="btn alt sm" data-act="home">رجوع للنماذج</button></div>';
+    if (ex.label) h += '<div class="note" style="background:var(--warn-l);color:var(--warn)">' + esc(ex.label) + '</div>';
     h += '<div class="prog"><div class="row" style="justify-content:space-between"><span>أجبت عن <b id="pc">' + ar(answeredCount(ex, c.ans, c.pics)) + '</b> من ' + ar(tot) + '</span></div><div class="bar"><i id="pb" style="width:' + Math.round(answeredCount(ex, c.ans, c.pics) / tot * 100) + '%"></i></div></div>';
     h+=screen(ex,c);
     return h;
