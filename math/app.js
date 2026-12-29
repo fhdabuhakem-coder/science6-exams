@@ -477,7 +477,7 @@
       it.choices.map(function (c) { return '<tr><td><b>' + esc(c.k) + '</b></td><td>' + esc(c.t) + '</td></tr>'; }).join('') + '</table>';
   }
   function renderItemForm(ex, it, ans) {
-    var h = '<div class="q" id="q-' + esc(it.id) + '">' + head(ex, it);
+    var h = '<div class="q" id="q-' + esc(it.id) + '"'+(window.ExamInk?ExamInk.attrs(S.cur,it,()=>{if(S.cur)save(S.cur.key,S.cur)},{lang:'ar',attach:photoEligible(it)?function(d){const c=S.cur;if(!c||!photoAdd(c,it.id,d))return false;Object.keys(c.ans).filter(k=>k===it.id||k.startsWith(it.id+'.')).forEach(k=>delete c.ans[k]);save(c.key,c);render(true);return true;}:null}):'')+'>' + head(ex, it);
     var v = ans[it.id] || '';
     if (it.type === 'mcq') {
       h += it.options.map(function (o) {
@@ -544,7 +544,7 @@
       h += '<div class="ans">الإجابة الصحيحة: ' + esc(k.a === 'صح' ? 'إجابة صحيحة (العبارة صحيحة)' : 'العبارة خاطئة، والصحيح: ' + (k.fix || '')) + '</div>';
       if (k.ex) h += '<div class="why">' + esc(k.ex) + '</div>';
     } else if (it.type === 'fill') {
-      if (att && r.g[it.id] === 0) h += '<div class="mine">إجابتك: ' + escesc(mine || 'لم تجب') + '</div>';
+      if (att && r.g[it.id] === 0) h += '<div class="mine">إجابتك: ' + esc(mine || 'لم تجب') + '</div>';
       if (att && r.g[it.id] === 1 && att.man && att.man[it.id]) h += '<div class="note">احتُسبت صحيحة بتقديرك.</div>';
       h += '<div class="ans">الإجابة الصحيحة: ' + esc(k.a) + '</div>';
       if (k.ex) h += '<div class="why">' + esc(k.ex) + '</div>';
@@ -922,7 +922,7 @@ document.addEventListener('click',e=>{
  }
 });
 let touch;
-document.addEventListener('touchstart',e=>{touch=e.touches.length===1&&e.target.closest('.q')&&!e.target.closest('dialog,table,.tbl')?e.touches[0]:null},{passive:true});
+document.addEventListener('touchstart',e=>{touch=e.touches.length===1&&e.target.closest('.q')&&!e.target.closest('dialog,table,.tbl,.qink-toolbar,.qink-layer,.qink-match')?e.touches[0]:null},{passive:true});
 document.addEventListener('touchend',e=>{if(!S.cur||!touch||$('#pop')||S.tab!=='questions')return;let t=e.changedTouches[0],dx=t.clientX-touch.clientX;if(Math.abs(dx)>85&&Math.abs(t.clientY-touch.clientY)<40)move(S.cur.pos+(dx>0?1:-1));touch=null},{passive:true});
 let current;
 function files(ex){

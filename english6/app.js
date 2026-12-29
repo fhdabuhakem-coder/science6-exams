@@ -287,7 +287,7 @@ window.ExamWord={export:exportDoc};
       it.choices.map(function (c) { return '<tr><td><b>' + esc(c.k) + '</b></td><td>' + esc(c.t) + '</td></tr>'; }).join('') + '</table>';
   }
   function renderItemForm(ex, it, ans) {
-    var h = '<div class="q" id="q-' + esc(it.id) + '">' + head(ex, it);
+    var h = '<div class="q" id="q-' + esc(it.id) + '"'+(window.ExamInk?ExamInk.attrs(S.cur,it,saveDraft,{lang:'en',attach:photoEligible(it)?function(d){var c=S.cur;if(!c||!ExamTools.validImage(d))return false;c.pics=c.pics||{};var list=c.pics[it.id]=c.pics[it.id]||[];if(list.length>=6)return false;list.push(d);Object.keys(c.ans).filter(k=>k===it.id||k.startsWith(it.id+'.')).forEach(k=>delete c.ans[k]);storePhotos();render(true);return true;}:null}):'')+'>' + head(ex, it);
     var v = ans[it.id] || '';
     if (it.type === 'mcq') {
       h += it.options.map(function (o) {
@@ -444,7 +444,7 @@ window.ExamWord={export:exportDoc};
   function maskMail(m) { var i = String(m).indexOf('@'); return i < 2 ? m : m.slice(0, 1) + '***' + m.slice(i); }
   function linkCard() {
     var opts = EX.map(function (e) { return '<option value="' + e.id + '">' + esc(exName(e)) + '</option>'; }).join('');
-    return '<div class="card"><h3>إنشاء رابط نموذج للطالب</h3><div class="muted">للمشرف أو المعلم أو ولي الأمر: اكتب بريدك واختر النموذج أو الفصل، فيظهر رابط تعطيه للطالب. عند إنهائه تصلك إجاباته وصور ما كتبه.</div>' +
+    return '<div class="card"><h3>إنشاء رابط نموذج للطالب</h3><div class="muted">للمشرف أو المعلم أو ولي الأمر: اكتب بريدك واختر النموذج أو الفصل، فيظهر رابط تعطيه للطالب. بعد الإنهاء يجهّز الطالب نتيجته ويرسلها إليك يدويًا مع ملف الصور عند الحاجة.</div>' +
       '<label for="lk-mail">بريدك الإلكتروني</label><input type="text" inputmode="email" dir="ltr" id="lk-mail" placeholder="name@example.com" autocomplete="off">' +
       '<label for="lk-ex">النموذج</label><select id="lk-ex">' + opts + '</select>' +
       '<div class="row" style="margin-top:8px"><button class="btn sm" data-act="mklink">إنشاء الرابط</button></div><div id="lk-out"></div>' +

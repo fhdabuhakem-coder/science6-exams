@@ -269,7 +269,7 @@
       it.choices.map(function (c) { return '<tr><td><b>' + esc(c.k) + '</b></td><td>' + esc(c.t) + '</td></tr>'; }).join('') + '</table>';
   }
   function renderItemForm(ex, it, ans) {
-    var h = '<div class="q" id="q-' + esc(it.id) + '">' + head(ex, it);
+    var h = '<div class="q" id="q-' + esc(it.id) + '"'+(window.ExamInk?ExamInk.attrs(S.cur,it,saveDraft,{lang:'ar',attach:['text','fill','cells'].includes(it.type)?function(d){var c=S.cur;if(!c||!ExamTools.validImage(d))return false;c.pics=c.pics||{};var list=c.pics[it.id]=c.pics[it.id]||[];if(list.length>=6)return false;list.push(d);Object.keys(c.ans).filter(k=>k===it.id||k.startsWith(it.id+'.')).forEach(k=>delete c.ans[k]);storePhotos();render(true);return true;}:null}):'')+'>' + head(ex, it);
     var v = ans[it.id] || '';
     if (it.type === 'mcq') {
       h += it.options.map(function (o) {
@@ -379,7 +379,7 @@
       h += '<div class="ans">الإجابة الصحيحة: ' + esc(k.a === 'صح' ? 'إجابة صحيحة (العبارة صحيحة)' : 'العبارة خاطئة، والصحيح: ' + (k.fix || '')) + '</div>';
       if (k.ex) h += '<div class="why">' + esc(k.ex) + '</div>';
     } else if (it.type === 'fill') {
-      if (att && r.g[it.id] === 0) h += '<div class="mine">إجابتك: ' + escesc(mine || 'لم تجب') + '</div>';
+      if (att && r.g[it.id] === 0) h += '<div class="mine">إجابتك: ' + esc(mine || 'لم تجب') + '</div>';
       if (att && r.g[it.id] === 1 && att.man && att.man[it.id]) h += '<div class="note">احتُسبت صحيحة بتقديرك.</div>';
       h += '<div class="ans">الإجابة الصحيحة: ' + esc(k.a) + '</div>';
       if (k.ex) h += '<div class="why">' + esc(k.ex) + '</div>';
@@ -419,7 +419,7 @@
   function linkCard() {
     var opts = '<optgroup label="النماذج">' + EX.filter(function (e) { return e.id !== '14'; }).map(function (e) { return '<option value="' + e.id + '">' + esc(exName(e)) + '</option>'; }).join('') + '</optgroup>' +
       '<optgroup label="الاختبار الشامل بلا مكرر">' + EX.filter(function (e) { return e.id === '14'; }).map(function (e) { return '<option value="14">كل الفصول</option>'; }).join('') + VEX.map(function (e) { return '<option value="' + e.id + '">' + esc(e.title.replace('الاختبار الشامل - ', '')) + ' فقط</option>'; }).join('') + '</optgroup>';
-    return '<div class="card"><h3>إنشاء رابط نموذج للطالب</h3><div class="muted">للمشرف أو المعلم أو ولي الأمر: اكتب بريدك واختر النموذج أو الفصل، فيظهر رابط تعطيه للطالب. عند إنهائه تصلك إجاباته وصور ما كتبه.</div>' +
+    return '<div class="card"><h3>إنشاء رابط نموذج للطالب</h3><div class="muted">للمشرف أو المعلم أو ولي الأمر: اكتب بريدك واختر النموذج أو الفصل، فيظهر رابط تعطيه للطالب. بعد الإنهاء يجهّز الطالب نتيجته ويرسلها إليك يدويًا مع ملف الصور عند الحاجة.</div>' +
       '<label for="lk-mail">بريدك الإلكتروني</label><input type="text" inputmode="email" dir="ltr" id="lk-mail" placeholder="name@example.com" autocomplete="off">' +
       '<label for="lk-ex">النموذج</label><select id="lk-ex">' + opts + '</select>' +
       '<div class="row" style="margin-top:8px"><button class="btn sm" data-act="mklink">إنشاء الرابط</button></div><div id="lk-out"></div>' +

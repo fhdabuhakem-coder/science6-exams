@@ -276,7 +276,7 @@
     const reply=document.getElementById('q-'+it.id).querySelector('.aidReply');reply.tabIndex=-1;reply.focus({preventScroll:true});reply.scrollIntoView({block:'nearest'});
   });
   function renderItemForm(ex, it, ans) {
-    var h = '<div class="q" id="q-' + esc(it.id) + '">' + head(ex, it);
+    var h = '<div class="q" id="q-' + esc(it.id) + '"'+(window.ExamInk?ExamInk.attrs(S.cur,it,snap,{lang:'ar'}):'')+'>' + head(ex, it);
     var v = ans[it.id] || '';
     if (it.type === 'mcq') {
       h += it.options.filter(o=>!helpOn||!cutValue(S.cur,it.id)||o.k!==aidData(ex,it)[1]).map(function (o) {

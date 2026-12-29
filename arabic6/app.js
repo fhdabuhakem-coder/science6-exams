@@ -98,6 +98,7 @@
   }
   function gradeUnit(u, att) {
     var it = u.item, k = it.k, a = att.ans || {};
+    if(['text','fill','cells'].includes(it.type)&&(hasPics(att,it.id)||(att.photoIds||[]).includes(it.id))){var ph=att.self&&att.self[u.uid];return ph===1?1:ph===0?0:null;}
     if (it.type === 'mcq') return a[it.id] === k.a ? 1 : 0;
     if (it.type === 'tf') return a[it.id] === k.a ? 1 : 0;
     if (it.type === 'fill') { if (att.man && att.man[u.uid]) return 1; return fillOk(a[it.id], k.accept && k.accept.length ? k.accept : [k.a]) ? 1 : 0; }
@@ -265,7 +266,7 @@
       it.choices.map(function (c) { return '<tr><td><b>' + esc(c.k) + '</b></td><td>' + esc(c.t) + '</td></tr>'; }).join('') + '</table>';
   }
   function renderItemForm(ex, it, ans) {
-    var h = '<div class="q" id="q-' + esc(it.id) + '">' + head(ex, it);
+    var h = '<div class="q" id="q-' + esc(it.id) + '"'+(window.ExamInk?ExamInk.attrs(S.cur,it,saveDraft,{lang:'ar',attach:['text','fill','cells'].includes(it.type)?function(d){var c=S.cur;if(!c||!ExamTools.validImage(d))return false;c.pics=c.pics||{};var list=c.pics[it.id]=c.pics[it.id]||[];if(list.length>=6)return false;list.push(d);Object.keys(c.ans).filter(k=>k===it.id||k.startsWith(it.id+'.')).forEach(k=>delete c.ans[k]);storePhotos();render(true);return true;}:null}):'')+'>' + head(ex, it);
     var v = ans[it.id] || '';
     if (it.type === 'mcq') {
       h += it.options.map(function (o) {
@@ -373,11 +374,11 @@
       if (att && !mine) h += '<div class="mine">لم تجب عن هذا السؤال.</div>';
       if (k.ex) h += '<div class="why">' + esc(k.ex) + '</div>';
     } else if (it.type === 'tf') {
-      if (att) h += mine === k.a ? '' : '<div class="mine">إجابتك: ' + escesc(mine || 'لم تجب') + '</div>';
+      if (att) h += mine === k.a ? '' : '<div class="mine">إجابتك: ' + esc(mine || 'لم تجب') + '</div>';
       h += '<div class="ans">الإجابة الصحيحة: ' + esc(k.a === 'صح' ? 'إجابة صحيحة (العبارة صحيحة)' : 'العبارة خاطئة، والصحيح: ' + (k.fix || '')) + '</div>';
       if (k.ex) h += '<div class="why">' + esc(k.ex) + '</div>';
     } else if (it.type === 'fill') {
-      if (att && r.g[it.id] === 0) h += '<div class="mine">إجابتك: ' + escesc(mine || 'لم تجب') + '</div>';
+      if (att && r.g[it.id] === 0) h += '<div class="mine">إجابتك: ' + esc(mine || 'لم تجب') + '</div>';
       if (att && r.g[it.id] === 1 && att.man && att.man[it.id]) h += '<div class="note">احتُسبت صحيحة بتقديرك.</div>';
       h += '<div class="ans">الإجابة الصحيحة: ' + esc(k.a) + '</div>';
       if (k.ex) h += '<div class="why">' + esc(k.ex) + '</div>';
@@ -407,6 +408,10 @@
           return '<tr><td>' + ar(rw.n) + '</td><td>' + esc(rw.t) + '</td>' + (att ? '<td style="color:var(--' + (g ? 'ok' : 'bad') + ')">' + mark(g) + ' ' + esc(my) + '</td>' : '') + '<td style="background:var(--ok-l)"><b>' + esc(k.a[i]) + '</b>' + (k.ex && k.ex[i] ? '<div class="why">' + esc(k.ex[i]) + '</div>' : '') + '</td></tr>';
         }).join('') + '</table>';
     }
+    if(att&&['fill','cells'].includes(it.type)&&(hasPics(att,it.id)||(att.photoIds||[]).includes(it.id))){
+      h+='<div class="note">إجابة مصوّرة للتقييم اليدوي</div>';
+      if(hasPics(att,it.id)){h+=ExamTools.reviewPhotos(att.pics[it.id]);h+=us.map(u=>'<div class="row"><span>تقييم البند '+esc(u.uid)+'</span><button class="btn sm '+(r.g[u.uid]===1?'':'alt')+'" data-act="self" data-u="'+esc(u.uid)+'" data-v="1">صحيحة</button><button class="btn sm '+(r.g[u.uid]===0?'':'alt')+'" data-act="self" data-u="'+esc(u.uid)+'" data-v="0">خاطئة</button></div>').join('');}else h+='<div>استورد ملف الإجابات والصور لمشاهدتها.</div>';
+    }
     h += offBadge(it) + srcLine(it);
     return h + '</div>';
   }
@@ -417,7 +422,7 @@
   function maskMail(m) { var i = String(m).indexOf('@'); return i < 2 ? m : m.slice(0, 1) + '***' + m.slice(i); }
   function linkCard() {
     var opts = EX.map(function (e) { return '<option value="' + e.id + '">' + esc(exName(e)) + '</option>'; }).join('');
-    return '<div class="card"><h3>إنشاء رابط نموذج للطالب</h3><div class="muted">للمشرف أو المعلم أو ولي الأمر: اكتب بريدك واختر النموذج أو الفصل، فيظهر رابط تعطيه للطالب. عند إنهائه تصلك إجاباته وصور ما كتبه.</div>' +
+    return '<div class="card"><h3>إنشاء رابط نموذج للطالب</h3><div class="muted">للمشرف أو المعلم أو ولي الأمر: اكتب بريدك واختر النموذج أو الفصل، فيظهر رابط تعطيه للطالب. بعد الإنهاء يجهّز الطالب نتيجته ويرسلها إليك يدويًا مع ملف الصور عند الحاجة.</div>' +
       '<label for="lk-mail">بريدك الإلكتروني</label><input type="text" inputmode="email" dir="ltr" id="lk-mail" placeholder="name@example.com" autocomplete="off">' +
       '<label for="lk-ex">النموذج</label><select id="lk-ex">' + opts + '</select>' +
       '<div class="row" style="margin-top:8px"><button class="btn sm" data-act="mklink">إنشاء الرابط</button></div><div id="lk-out"></div>' +
