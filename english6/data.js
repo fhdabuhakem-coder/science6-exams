@@ -4808,5 +4808,448 @@ window.KEYS={};window.EXAMS=[
     ]
    }
   ]
- }
+ },
+{
+ "id": "05",
+ "title": "نموذج من معلم - الفهم القرائي",
+ "sections": [
+  {
+   "title": "خالد في المزرعة",
+   "parts": [
+    {
+     "instruction": "Write (T) or (F). — صح أو خطأ",
+     "items": [
+      {
+       "id": "1",
+       "lb": 1,
+       "text": "The family visited a zoo.",
+       "pg": 2,
+       "type": "mcq",
+       "hint": "قارن العبارة بما ورد في القطعة، وانتبه إلى المكان والفعل والعدد.",
+       "options": [
+        {
+         "k": "A",
+         "t": "True"
+        },
+        {
+         "k": "B",
+         "t": "False"
+        }
+       ],
+       "k": {
+        "a": "B",
+        "ex": "زارت العائلة مزرعة وليست حديقة حيوان."
+       },
+       "builderType": "tf"
+      },
+      {
+       "id": "2",
+       "lb": 2,
+       "text": "They saw camels.",
+       "pg": 2,
+       "type": "mcq",
+       "hint": "قارن العبارة بما ورد في القطعة، وانتبه إلى المكان والفعل والعدد.",
+       "options": [
+        {
+         "k": "A",
+         "t": "True"
+        },
+        {
+         "k": "B",
+         "t": "False"
+        }
+       ],
+       "k": {
+        "a": "A",
+        "ex": "ذكر خالد الإبل مع الماعز والبط."
+       },
+       "builderType": "tf"
+      },
+      {
+       "id": "3",
+       "lb": 3,
+       "text": "They ate under a tree.",
+       "pg": 2,
+       "type": "mcq",
+       "hint": "قارن العبارة بما ورد في القطعة، وانتبه إلى المكان والفعل والعدد.",
+       "options": [
+        {
+         "k": "A",
+         "t": "True"
+        },
+        {
+         "k": "B",
+         "t": "False"
+        }
+       ],
+       "k": {
+        "a": "A",
+        "ex": "تناولت العائلة الطعام تحت شجرة كبيرة."
+       },
+       "builderType": "tf"
+      }
+     ],
+     "label": "A"
+    },
+    {
+     "instruction": "Choose. — اختر الإجابة الصحيحة",
+     "items": [
+      {
+       "id": "4",
+       "lb": 4,
+       "text": "They visited the farm last ____.",
+       "pg": 2,
+       "type": "mcq",
+       "hint": "ابحث عن اليوم بعد كلمة Last.",
+       "options": [
+        {
+         "k": "A",
+         "t": "Monday"
+        },
+        {
+         "k": "B",
+         "t": "Friday"
+        },
+        {
+         "k": "C",
+         "t": "Sunday"
+        }
+       ],
+       "k": {
+        "a": "B",
+        "ex": "ابحث عن اليوم بعد كلمة Last. — Friday"
+       }
+      },
+      {
+       "id": "5",
+       "lb": 5,
+       "text": "His brother hurt his ____.",
+       "pg": 2,
+       "type": "mcq",
+       "hint": "حدّد العضو الذي وضعت عليه الأم الضمادة.",
+       "options": [
+        {
+         "k": "A",
+         "t": "hand"
+        },
+        {
+         "k": "B",
+         "t": "toe"
+        },
+        {
+         "k": "C",
+         "t": "knee"
+        }
+       ],
+       "k": {
+        "a": "C",
+        "ex": "حدّد العضو الذي وضعت عليه الأم الضمادة. — knee"
+       }
+      }
+     ],
+     "label": "B"
+    },
+    {
+     "label": "C",
+     "instruction": "Answer. — اختر الإجابة أو أرفق صورة الحل",
+     "items": [
+      {
+       "id": "6",
+       "lb": 6,
+       "text": "Where does Khalid live?",
+       "pg": 2,
+       "type": "mcq",
+       "hint": "ابحث عن اسم المكان بعد عبارة I live in.",
+       "options": [
+        {
+         "k": "A",
+         "t": "Al-Ahsa"
+        },
+        {
+         "k": "B",
+         "t": "Jeddah"
+        },
+        {
+         "k": "C",
+         "t": "Riyadh"
+        }
+       ],
+       "k": {
+        "a": "A",
+        "ex": "ابحث عن اسم المكان بعد عبارة I live in. — Al-Ahsa"
+       },
+       "original": {
+        "type": "text",
+        "text": "Where does Khalid live?",
+        "options": [
+         {
+          "k": "A",
+          "t": "Al-Ahsa"
+         },
+         {
+          "k": "B",
+          "t": "Jeddah"
+         },
+         {
+          "k": "C",
+          "t": "Riyadh"
+         }
+        ],
+        "k": {
+         "a": "A"
+        }
+       }
+      },
+      {
+       "id": "7",
+       "lb": 7,
+       "text": "What did they see in the pond?",
+       "pg": 2,
+       "type": "mcq",
+       "hint": "أي الحيوانات كان يسبح؟",
+       "options": [
+        {
+         "k": "A",
+         "t": "Goats"
+        },
+        {
+         "k": "B",
+         "t": "Camels"
+        },
+        {
+         "k": "C",
+         "t": "Ducks"
+        }
+       ],
+       "k": {
+        "a": "C",
+        "ex": "أي الحيوانات كان يسبح؟ — Ducks"
+       },
+       "original": {
+        "type": "text",
+        "text": "What did they see in the pond?",
+        "options": [
+         {
+          "k": "A",
+          "t": "Goats"
+         },
+         {
+          "k": "B",
+          "t": "Camels"
+         },
+         {
+          "k": "C",
+          "t": "Ducks"
+         }
+        ],
+        "k": {
+         "a": "C"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "passage": {
+    "title": "Text 1",
+    "paras": [
+     "My name is Khalid. I live in Al-Ahsa with my family. Last Friday, we visited a farm. We saw camels, goats and ducks. The ducks were swimming in a small pond. My little brother fell over and hurt his knee. My mother put a bandage on it. After that, we ate bread, eggs and dates under a big tree."
+    ]
+   }
+  },
+  {
+   "title": "الحفل المدرسي",
+   "parts": [
+    {
+     "instruction": "Write (T) for true or (F) for false. — صح أو خطأ",
+     "items": [
+      {
+       "id": "8",
+       "lb": 8,
+       "text": "Fahad plays the violin.",
+       "pg": 2,
+       "type": "mcq",
+       "hint": "قارن العبارة بما ورد في القطعة، وانتبه إلى المكان والفعل والعدد.",
+       "options": [
+        {
+         "k": "A",
+         "t": "True"
+        },
+        {
+         "k": "B",
+         "t": "False"
+        }
+       ],
+       "k": {
+        "a": "B",
+        "ex": "عزف فهد على العود في النص."
+       },
+       "builderType": "tf"
+      },
+      {
+       "id": "9",
+       "lb": 9,
+       "text": "He has played for three years.",
+       "pg": 2,
+       "type": "mcq",
+       "hint": "قارن العبارة بما ورد في القطعة، وانتبه إلى المكان والفعل والعدد.",
+       "options": [
+        {
+         "k": "A",
+         "t": "True"
+        },
+        {
+         "k": "B",
+         "t": "False"
+        }
+       ],
+       "k": {
+        "a": "A",
+        "ex": "وردت عبارة for three years وتعني ثلاث سنوات."
+       },
+       "builderType": "tf"
+      },
+      {
+       "id": "10",
+       "lb": 10,
+       "text": "The concert was at his school.",
+       "pg": 2,
+       "type": "mcq",
+       "hint": "قارن العبارة بما ورد في القطعة، وانتبه إلى المكان والفعل والعدد.",
+       "options": [
+        {
+         "k": "A",
+         "t": "True"
+        },
+        {
+         "k": "B",
+         "t": "False"
+        }
+       ],
+       "k": {
+        "a": "A",
+        "ex": "أقيم الحفل في مدرسته."
+       },
+       "builderType": "tf"
+      },
+      {
+       "id": "11",
+       "lb": 11,
+       "text": "His family stayed at home.",
+       "pg": 2,
+       "type": "mcq",
+       "hint": "قارن العبارة بما ورد في القطعة، وانتبه إلى المكان والفعل والعدد.",
+       "options": [
+        {
+         "k": "A",
+         "t": "True"
+        },
+        {
+         "k": "B",
+         "t": "False"
+        }
+       ],
+       "k": {
+        "a": "B",
+        "ex": "حضرت أسرته لمشاهدته."
+       },
+       "builderType": "tf"
+      }
+     ],
+     "label": "A"
+    },
+    {
+     "instruction": "Choose the correct answer. — اختر الإجابة الصحيحة",
+     "items": [
+      {
+       "id": "12",
+       "lb": 12,
+       "text": "The concert was on ____.",
+       "pg": 2,
+       "type": "mcq",
+       "hint": "ابحث عن يوم الحفل بعد On.",
+       "options": [
+        {
+         "k": "A",
+         "t": "Sunday"
+        },
+        {
+         "k": "B",
+         "t": "Thursday"
+        },
+        {
+         "k": "C",
+         "t": "Monday"
+        }
+       ],
+       "k": {
+        "a": "B",
+        "ex": "ابحث عن يوم الحفل بعد On. — Thursday"
+       }
+      },
+      {
+       "id": "13",
+       "lb": 13,
+       "text": "His sister played with a ____.",
+       "pg": 2,
+       "type": "mcq",
+       "hint": "ما الآلة الصغيرة التي لعبت بها أخته؟",
+       "options": [
+        {
+         "k": "A",
+         "t": "drum"
+        },
+        {
+         "k": "B",
+         "t": "ball"
+        },
+        {
+         "k": "C",
+         "t": "doll"
+        }
+       ],
+       "k": {
+        "a": "A",
+        "ex": "ما الآلة الصغيرة التي لعبت بها أخته؟ — drum"
+       }
+      },
+      {
+       "id": "14",
+       "lb": 14,
+       "text": "After the concert they ate ____.",
+       "pg": 2,
+       "type": "mcq",
+       "hint": "راجع الوجبة بعد الحفل.",
+       "options": [
+        {
+         "k": "A",
+         "t": "bread"
+        },
+        {
+         "k": "B",
+         "t": "rice"
+        },
+        {
+         "k": "C",
+         "t": "pizza"
+        }
+       ],
+       "k": {
+        "a": "C",
+        "ex": "راجع الوجبة بعد الحفل. — pizza"
+       }
+      }
+     ],
+     "label": "B"
+    }
+   ],
+   "passage": {
+    "title": "Text 2",
+    "paras": [
+     "Fahad loves music. He has played the oud for three years. On Thursday, there was a concert at his school. Fahad played with his friends, and his family came to watch. His little sister played with a small drum. After the concert, they ate pizza and strawberries."
+    ]
+   }
+  }
+ ]
+}
 ];
