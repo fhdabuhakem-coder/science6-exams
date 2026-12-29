@@ -207,7 +207,15 @@
   var S = { tab: 'questions', name: '', cur: null, resId: null, rf: 'bad', aex: '01', alf: 'all', rn: '' };
   var ATT = [];
   try { ATT = JSON.parse(localStorage.getItem(STORE) || '[]') || []; S.name = localStorage.getItem(STORE + '-name') || ''; } catch (e) { ATT = []; }
-  var picDB = null, photoSaveFailed = false, draftTimer = null;
+  var picDB = null, photoSaveFailed = false, draftTimer = null, savedDrafts = [];
+  function requestedExamId(){var id=S.link&&S.link.ex||new URLSearchParams(location.search).get('model');return examById(id)?id:null;}
+  function sameDraft(a,b){return !!a&&!!b&&a.id===b.id&&a.name===b.name;}
+  function validDraft(d){return !!d&&typeof d.name==='string'&&!!d.name&&!!examById(d.id)&&d.ans&&typeof d.ans==='object';}
+  function rememberDraft(d){if(!validDraft(d))return;savedDrafts=savedDrafts.filter(x=>!sameDraft(x,d));savedDrafts.push(d);}
+  function removeDraft(d){savedDrafts=savedDrafts.filter(x=>!sameDraft(x,d));}
+  function activateDraft(d){S.cur=d;S.cur.pendingPhotos=0;S.name=d.name;if(S.cur.id==='01'&&S.cur.auditRevision!==3){for(const id of ['3-1','3-2','3-3','3-4'])for(const group of ['ans','hint','cut','explained','questionInk'])if(S.cur[group])delete S.cur[group][id];S.cur.auditRevision=3;}}
+  function restoreDrafts(st){savedDrafts=[];if(Array.isArray(st?.drafts)){st.drafts.forEach(rememberDraft);}else if(st?.draft)rememberDraft(st.draft);if(S.cur){rememberDraft(S.cur);S.cur=null;}var id=requestedExamId(),match=savedDrafts.slice().reverse().find(x=>!id||x.id===id);if(match)activateDraft(match);}
+  function draftFor(id,name){return savedDrafts.slice().reverse().find(x=>x.id===id&&x.name===name);}
   function openPhotoDB() {
     return new Promise(function(resolve,reject) {
       if (!window.indexedDB) return reject(new Error('storage'));
@@ -220,7 +228,8 @@
     if (!picDB) { photoSaveFailed = true; return; }
     try {
       var tr=picDB.transaction('state','readwrite');
-      tr.objectStore('state').put({ attempts: ATT.map(function(a){return {ts:a.ts,name:a.name,exam:a.exam,pics:a.pics||{}};}), draft:S.cur||null },'current');
+      rememberDraft(S.cur);
+      tr.objectStore('state').put({ attempts: ATT.map(function(a){return {ts:a.ts,name:a.name,exam:a.exam,pics:a.pics||{}};}), draft:savedDrafts[savedDrafts.length-1]||null, drafts:savedDrafts },'current');
       tr.oncomplete=function(){photoSaveFailed=false;}; tr.onerror=tr.onabort=function(){photoSaveFailed=true; showStorageWarning();};
     } catch(e){photoSaveFailed=true; showStorageWarning();}
   }
@@ -234,7 +243,8 @@
       r.onsuccess=function(){
         var st=r.result;
         if(st){(st.attempts||[]).forEach(function(x){var a=ATT.find(function(y){return y.ts===x.ts&&y.name===x.name&&y.exam===x.exam;});if(a)a.pics=x.pics||{};});
-        if(st.draft && examById(st.draft.id)&&!S.cur && (!S.link || S.link.ex===st.draft.id)){S.cur=st.draft;S.cur.pendingPhotos=0;S.name=st.draft.name;if(S.cur.id==='01'&&S.cur.auditRevision!==3){for(const id of ['3-1','3-2','3-3','3-4']){for(const group of ['ans','hint','cut','explained','questionInk'])if(S.cur[group])delete S.cur[group][id];}S.cur.auditRevision=3;}}}
+        }
+        restoreDrafts(st);
         done();
       };r.onerror=function(){photoSaveFailed=true;done();};
     },function(){photoSaveFailed=true;done();});
@@ -432,14 +442,14 @@
   function modelLink(id){return location.origin+location.pathname+'?model='+encodeURIComponent(id);}
   function homeView() {
     var h = '<h2>قسم الأسئلة</h2><div class="card"><label for="nm"><b>اسم الطالب</b></label><input type="text" id="nm" value="' + esc(S.name) + '" placeholder="اكتب اسمك هنا" autocomplete="name"><div class="muted">يُحفظ الاسم والنتائج في هذا المتصفح فقط، ولا تُرسل إلى أي جهة.</div><div id="nmerr" class="note" hidden>اكتب اسم الطالب أولاً ثم اختر النموذج.</div></div>';
-    if (!S.link && examById(new URLSearchParams(location.search).get('model'))) h+='<a href="./">عرض جميع النماذج</a>';
+    if (!S.link && requestedExamId()) h+='<a href="./">عرض جميع النماذج</a>';
     if (S.link) h += '<div class="card hero"><b>هذا النموذج أُرسل إليك للحل</b><div class="muted">عند الإنهاء ترسل إجاباتك إلى ' + esc(maskMail(S.link.to)) + '. اكتب اسمك ثم ابدأ.</div></div>'; else h += linkCard();
-    h += '<div class="grid">' + (S.link ? [examById(S.link.ex)].filter(Boolean) : examById(new URLSearchParams(location.search).get('model'))?[examById(new URLSearchParams(location.search).get('model'))]:EX).map(function (ex) {
+    h += '<div class="grid">' + (requestedExamId()?[examById(requestedExamId())]:EX).map(function (ex) {
       var us = units(ex).length, att = S.name ? attFor(S.name, ex.id) : null, rs = att && KEYS_OK ? result(ex, att) : null;
       return '<div class="card exc"><div class="nm">' + exName(ex) + (ex.official ? '<span class="chip ok">مفتاح مرفق</span>' : '<span class="chip warn">إجابات مقترحة</span>') + '</div>' +
         '<div class="muted">' + ar(us) + ' بنداً للتصحيح</div>' + (ex.note ? '<div class="muted" style="margin-top:4px">' + esc(ex.note) + '</div>' : '') +
         (att && !KEYS_OK ? '<div style="margin:6px 0"><span class="chip ok">تم الإنهاء</span></div>' : '') + (rs ? '<div style="margin:6px 0"><span class="chip ' + (rs.pct >= 80 ? 'ok' : rs.pct >= 50 ? 'warn' : 'bad') + '">آخر نتيجة ' + ar(rs.pct) + '٪</span></div>' : '<div style="height:12px"></div>') +
-        '<div class="row"><button class="btn sm" data-act="start" data-ex="' + ex.id + '">' + (rs ? 'أعد الحل' : 'ابدأ الحل') + '</button>' +
+        '<div class="row"><button class="btn sm" data-act="start" data-ex="' + ex.id + '">' + (draftFor(ex.id,S.name)?'استئناف الحل':rs ? 'أعد الحل' : 'ابدأ الحل') + '</button>' +
         (att ? '<button class="btn alt sm" data-act="viewres" data-ex="' + ex.id + '">' + (KEYS_OK ? 'عرض النتيجة' : 'إرسال الإجابات') + '</button>' : '') + '</div><div class="row" style="margin-top:6px"><button class="btn alt sm" data-act="directlink" data-ex="'+esc(ex.id)+'">نسخ رابط النموذج</button></div></div>';
     }).join('') + '</div>';
     if (!S.link) h += '<h2 style="margin-top:22px">تحميل الملفات (Word و PDF)</h2><div class="card"><div class="muted">هذه ملفات الأرشيف الأصلية (قبل مراجعة الموقع). للتصحيح استخدم النسخة التفاعلية المحدثة. <a href="corrections.txt" target="_blank" rel="noopener">عرض التصحيحات</a>.</div><div class="grid" style="margin-top:8px">' + EX.map(function (ex) {
@@ -626,7 +636,7 @@
     }
     var old = attFor(c.name, c.id); if (old) ATT.splice(ATT.indexOf(old), 1);
     ATT.push({ name: c.name, exam: c.id, ts: new Date().toISOString(), revision: 3, ans: c.ans, pics: c.pics || {}, hint: c.hint || {}, cut: c.cut || {}, explained: c.explained || {}, self: {}, man: {} });
-    S.cur = null; S.resId = c.id; S.view = KEYS_OK ? 'result' : 'sent'; S.rf = 'bad'; persist(); render(false);
+    removeDraft(c);S.cur = null; S.resId = c.id; S.view = KEYS_OK ? 'result' : 'sent'; S.rf = 'bad'; persist(); render(false);
   }
   function picList(att) { var o = []; Object.keys(att.pics || {}).forEach(function (id) { att.pics[id].forEach(function (d, i) { o.push({ name: 'سؤال-' + id + '-' + (i + 1) + '.jpg', id: id, data: d }); }); }); return o; }
   function dataFile(x) { var b = atob(x.data.split(',')[1]), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new File([u], x.name, { type: 'image/jpeg' }); }
@@ -701,8 +711,8 @@
     if (a === 'start') {
       var nm = (($('#nm') || {}).value || '').trim(); S.name = nm;
       if (!nm) { var er = $('#nmerr'); if (er) er.hidden = false; var inp = $('#nm'); if (inp) inp.focus(); return; }
-      S.cur = { id: t.dataset.ex, name: nm, ans: {}, pics: {}, auditRevision:3 }; S.view = null; persist(); render(false);
-    } else if (a === 'home') { S.cur = null; S.view = null; REV = null; storePhotos(); render(false); }
+      var stored=draftFor(t.dataset.ex,nm);if(stored&&confirm('توجد محاولة محفوظة لهذا النموذج. هل تريد استئنافها؟'))activateDraft(stored);else {if(stored&&!confirm('هل تريد بدء حل جديد لهذا النموذج بدل المحاولة المحفوظة؟'))return;if(stored)removeDraft(stored);S.cur = { id: t.dataset.ex, name: nm, ans: {}, pics: {}, auditRevision:3 };} S.view = null; persist(); render(false);
+    } else if (a === 'home') { if(S.cur?.pendingPhotos){alert('انتظر تجهيز الصور أولًا.');return;}if(S.cur&&!confirm('هل تريد الرجوع للنماذج؟ ستُحفظ هذه المحاولة ويمكن استئنافها بالاسم نفسه.'))return;rememberDraft(S.cur);S.cur = null; S.view = null; REV = null; storePhotos(); render(false); }
     else if (a === 'back') { render(true); }
     else if (a === 'finish') finish(!!t.dataset.force);
     else if (a === 'viewres') { var nm2 = (($('#nm') || {}).value || '').trim(); if (nm2) S.name = nm2; S.resId = t.dataset.ex; S.view = KEYS_OK ? 'result' : 'sent'; render(false); }
@@ -735,7 +745,7 @@
     } else if (a === 'rmpic') {
       var pc = S.cur && S.cur.pics && S.cur.pics[t.dataset.id]; if (pc) { pc.splice(+t.dataset.i, 1); if (!pc.length && S.cur.ans[t.dataset.id] === PICMARK) S.cur.ans[t.dataset.id] = ''; var th = $('#th-' + t.dataset.id); if (th) th.innerHTML = thumbs(t.dataset.id, pc); updateProg(); storePhotos(); }
     } else if (a === 'clear2') {
-      ATT = ATT.filter(function (x) { return x.name !== S.rn; }); S.rn = ''; persist(); render(false);
+      ATT = ATT.filter(function (x) { return x.name !== S.rn; });savedDrafts=savedDrafts.filter(x=>x.name!==S.rn);if(S.cur?.name===S.rn)S.cur=null; S.rn = ''; persist(); render(false);
     }
   });
   var PICMARK = '(إجابة مصوّرة - انظر الصورة المرفقة)';
@@ -784,7 +794,7 @@
       var mm = /^go=([^&]+)&to=([A-Za-z0-9_-]+)$/.exec(h);
       if (mm && examById(mm[1])) { var to = unb64u(mm[2]); if (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(to)) { S.link = { ex: mm[1], to: to }; S.tab = 'questions'; } }
     } catch (er7) { /* رابط غير صالح: يُتجاهل */ }
-    restorePhotos(function(){render(false);});
+    if(S.tab==='answers'&&requestedExamId())S.aex=requestedExamId();restorePhotos(function(){render(false);});
   }
   if (window.KEYS) mergeKeys(window.KEYS);;
 
