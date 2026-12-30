@@ -120,8 +120,19 @@ window.ExamWord={export:exportDoc};
   }
   function photoEligible(it){return !!it && ['text','fill','cells'].includes((it.original||it).type);}
   function photoProvided(att,id){return hasPics(att,id)||(att.photoIds||[]).includes(id);}
+  const SCHOOL_CRITERIA=[{key:'ideas',label:'الأفكار (Ideas)',max:2,help:'هل ذكر الحيوان ومكان عيشه وطعامه وسبب حبه، وكتب ٣٠ كلمة على الأقل؟'},{key:'language',label:'المفردات والقواعد (Vocabulary & grammar)',max:2,help:'مفردات مناسبة وجمل مترابطة وصحيحة.'},{key:'mechanics',label:'آليات الكتابة (Mechanics)',max:1,help:'الحروف الكبيرة وعلامات الترقيم.'},{key:'spelling',label:'الإملاء (Spelling)',max:2,help:'كتابة الكلمات بصورة صحيحة.'}];
+  function isSchoolWriting(it){return !!it?.studyGuide;}
+  function writingSubmitted(att,it){return String(att?.ans?.[it.id]||'').trim()!==''||photoProvided(att,it.id);}
+  function checkedRubric(value){if(!value||typeof value!=='object')return null;const out={};for(const c of SCHOOL_CRITERIA){const v=value[c.key];if(typeof v!=='number'||!Number.isFinite(v)||v<0||v>c.max||v*2!==Math.round(v*2))return null;out[c.key]=v;}return out;}
+  function schoolRubric(att,it){if(!writingSubmitted(att,it))return {state:'blank',score:0,points:null};const pts=checkedRubric(att.schoolRubric);return pts?{state:'graded',score:Object.values(pts).reduce((a,b)=>a+b,0),points:pts}:{state:'pending',score:null,points:null};}
+  function prettyScore(n){return ar(String(n).replace('.', '٫'));}
+  function evaluationLabel(r){if(r.school){return r.school.state==='pending'?'بانتظار التقييم اليدوي':r.school.state==='blank'?'لم يُجب عن التعبير':prettyScore(r.school.score)+' من ٧';}return !r.tot&&r.pend?'بانتظار التقييم اليدوي':ar(r.pct)+'٪'+(r.pend?' (مؤقتة)':'');}
+  function schoolRubricHTML(att,it){let r=schoolRubric(att,it);if(r.state==='blank')return '<div class="note">لا توجد إجابة لتقييمها.</div>';
+    return '<div class="card school-rubric" dir="rtl"><h3>التقييم اليدوي وفق معايير المدرسة (٧ درجات)</h3><p>يمكن أن تختلف إجابة الطالب عن المثال وأن يختار حيوانًا آخر. اختر الدرجة لكل معيار بعد القراءة، ثم احفظ التقييم.</p>'+SCHOOL_CRITERIA.map(c=>'<label for="rubric-'+c.key+'"><b>'+esc(c.label)+' · '+ar(c.max)+'</b><span class="muted"> '+esc(c.help)+'</span></label><select id="rubric-'+c.key+'" data-rubric="'+c.key+'"><option value="">اختر الدرجة</option>'+Array.from({length:c.max*2+1},(_,i)=>i/2).map(v=>'<option value="'+v+'" '+(r.points?.[c.key]===v?'selected':'')+'>'+prettyScore(v)+' من '+ar(c.max)+'</option>').join('')+'</select>').join('')+'<div class="row" style="margin-top:12px"><button type="button" class="btn" data-act="rubricsave">حفظ التقييم</button>'+(r.state==='graded'?'<button type="button" class="btn alt" data-act="rubricreset">إلغاء التقييم</button>':'')+'</div><div id="rubric-status" role="status" class="muted"></div></div>';
+  }
   function gradeUnit(u, att) {
     var it = u.item, k = it.k, a = att.ans || {};
+    if(isSchoolWriting(it)){const r=schoolRubric(att,it);return r.state==='pending'?null:r.state==='graded'&&r.score===7?1:0;}
     if(photoEligible(it)&&photoProvided(att,it.id)){var mark=att.self&&att.self[u.uid];return mark===1?1:mark===0?0:null;}
     if (it.type === 'mcq') return a[it.id] === k.a ? 1 : 0;
     if (it.type === 'tf') return a[it.id] === k.a ? 1 : 0;
@@ -134,6 +145,7 @@ window.ExamWord={export:exportDoc};
   }
   function result(ex, att) {
     var us = units(ex), r = { tot: 0, ok: 0, bad: 0, pend: 0, byL: {}, g: {} };
+    if(ex.id==='07'&&us.length===1&&isSchoolWriting(us[0].item)){r.school=schoolRubric(att,us[0].item);r.pend=r.school.state==='pending'?1:0;r.pct=r.school.score===null?null:Math.round(r.school.score/7*100);r.g[us[0].uid]=gradeUnit(us[0],att);return r;}
     us.forEach(function (u) {
       var g = gradeUnit(u, att); r.g[u.uid] = g;
       var L = r.byL[u.les.id] || (r.byL[u.les.id] = { les: u.les, ok: 0, n: 0, pend: 0, pages: [] });
@@ -198,6 +210,7 @@ window.ExamWord={export:exportDoc};
   function ansText(it, att) {
     var a = att.ans || {}, v = a[it.id] || '';
     if (hasPics(att, it.id)) return (v && v !== PICMARK ? v + ' — ' : '') + '[إجابة مصورة: ' + ar(att.pics[it.id].length) + ' صورة]';
+    if(photoProvided(att,it.id))return '[إجابة مصورة؛ استورد ملف الإجابات والصور لمشاهدتها]';
     if (it.type === 'mcq') { var o = it.options.filter(function (x) { return x.k === v; })[0]; return o ? o.k + ' - ' + o.t : '(بلا إجابة)'; }
     if (it.type === 'cells') return it.labels.map(function (l, i) { return (a[it.id + '.' + i] || '—'); }).join(' | ');
     if (it.type === 'match') return it.rows.map(function (r, i) { return ar(r.n) + '←' + (a[it.id + '.' + i] || '—'); }).join('  ');
@@ -212,6 +225,8 @@ window.ExamWord={export:exportDoc};
     return t;
   }
   function resultText(att, ex, r) {
+    if(r.school){var t='نتيجة الطالب: '+att.name+' - '+exName(ex)+'\n'+evaluationLabel(r)+(r.school.state==='graded'?' درجات (تقييم يدوي)':'')+'\n';if(r.school.points)SCHOOL_CRITERIA.forEach(c=>{t+=c.label+': '+prettyScore(r.school.points[c.key])+' من '+ar(c.max)+'\n';});return t+'\nإجابة الطالب: '+ansText(itemsOf(ex)[0],att)+'\n';}
+    if(!r.tot&&r.pend)return 'نتيجة الطالب: '+att.name+' - '+exName(ex)+'\nبانتظار التقييم اليدوي. لا توجد درجة حتى تُقيّم الإجابات.\n';
     var lv = level(r.pct), t = 'نتيجة الطالب: ' + att.name + ' - ' + exName(ex) + '\nالنسبة: ' + ar(r.pct) + '٪ (' + (r.pend?'مؤقتة - '+ar(r.pend)+' قيد التقييم':lv.n) + ') - صحيحة ' + ar(r.ok) + '، خاطئة ' + ar(r.bad) + '\n\nالأداء حسب الدروس:\n';
     Object.keys(r.byL).forEach(function (k) { var L = r.byL[k]; if (L.n) t += '- ' + (L.les.none ? L.les.ch : L.les.ch.split(':')[0] + ' · ' + L.les.ln) + ': ' + ar(Math.round(L.ok / L.n * 100)) + '٪\n'; });
     var g = guidance(r.byL); t += '\nتوجيه المراجعة (من الأضعف):\n';
@@ -409,7 +424,7 @@ window.ExamWord={export:exportDoc};
   function reviewItem(ex, it, att, r) {
     var k = it.k, a = att ? att.ans : {}, us = units(ex).filter(function (u) { return u.item === it; });
     var st = 'q';
-    if (att) { var gs = us.map(function (u) { return r.g[u.uid]; }); st += gs.indexOf(0) >= 0 ? ' bad' : gs.indexOf(null) >= 0 ? '' : ' good'; }
+    if (att&&!isSchoolWriting(it)) { var gs = us.map(function (u) { return r.g[u.uid]; }); st += gs.indexOf(0) >= 0 ? ' bad' : gs.indexOf(null) >= 0 ? '' : ' good'; }
     var h = '<div class="' + st + '">' + head(ex, it);
     var mine = att ? (a[it.id] || '') : '';
     if (it.type === 'mcq') {
@@ -444,7 +459,8 @@ window.ExamWord={export:exportDoc};
       if (k.note) h += '<div class="note">' + esc(k.note) + '</div>';
       if (k.ex) h += '<div class="why">' + esc(k.ex) + '</div>';
       if(it.studyGuide)h+=writingGuide(it,true);
-      if (att && (mine || photoProvided(att,it.id))) {
+      if(att&&isSchoolWriting(it))h+=schoolRubricHTML(att,it);
+      else if (att && (mine || photoProvided(att,it.id))) {
         var sv = att.self && att.self[it.id];
         h += '<div class="row"><span class="muted">قيّم الإجابة بعد مقارنتها بالنموذج:</span><button class="btn sm' + (sv === 1 ? '' : ' alt') + '" data-act="self" data-u="' + esc(it.id) + '" data-v="1">مطابقة للنموذج</button><button class="btn sm' + (sv === 0 ? '' : ' alt') + '" data-act="self" data-u="' + esc(it.id) + '" data-v="0">غير مطابقة</button></div>';
       }
@@ -486,7 +502,7 @@ window.ExamWord={export:exportDoc};
       var us = units(ex).length, att = S.name ? attFor(S.name, ex.id) : null, rs = att && KEYS_OK ? result(ex, att) : null;
       return '<div class="card exc"><div class="nm">' + exName(ex) + (ex.official ? '<span class="chip ok">مفتاح مرفق</span>' : '<span class="chip warn">إجابات مقترحة</span>') + '</div>' +
         '<div class="muted">' + ar(us) + ' بنداً للتصحيح</div>' + (ex.note ? '<div class="muted" style="margin-top:4px">' + esc(ex.note) + '</div>' : '') +
-        (att && !KEYS_OK ? '<div style="margin:6px 0"><span class="chip ok">تم الإنهاء</span></div>' : '') + (rs ? '<div style="margin:6px 0"><span class="chip ' + (rs.pct >= 80 ? 'ok' : rs.pct >= 50 ? 'warn' : 'bad') + '">آخر نتيجة ' + ar(rs.pct) + '٪</span></div>' : '<div style="height:12px"></div>') +
+        (att && !KEYS_OK ? '<div style="margin:6px 0"><span class="chip ok">تم الإنهاء</span></div>' : '') + (rs ? '<div style="margin:6px 0"><span class="chip ' + (rs.pend&&!rs.tot?'warn':rs.school?'ok':rs.pct >= 80 ? 'ok' : rs.pct >= 50 ? 'warn' : 'bad') + '">آخر نتيجة: ' + esc(evaluationLabel(rs)) + '</span></div>' : '<div style="height:12px"></div>') +
         '<div class="row"><button class="btn sm" data-act="start" data-ex="' + ex.id + '">' + (draftFor(ex.id,S.name)?'استئناف الحل':rs ? 'أعد الحل' : 'ابدأ الحل') + '</button>' +
         (att ? '<button class="btn alt sm" data-act="viewres" data-ex="' + ex.id + '">' + (KEYS_OK ? 'عرض النتيجة' : 'إرسال الإجابات') + '</button>' : '') + '</div><div class="row" style="margin-top:6px"><button class="btn alt sm" data-act="directlink" data-ex="'+esc(ex.id)+'">نسخ رابط النموذج</button>'+(ex.id==='07'?'<button class="btn alt sm" data-act="writingstudy">📖 شرح النص والحفظ</button>':'')+'</div></div>';
     }).join('') + '</div>';
@@ -531,16 +547,16 @@ window.ExamWord={export:exportDoc};
     if (!att) { S.view = null; return homeView(); }
     var r = result(ex, att), lv = level(r.pct);
     var h = '<div class="row" style="justify-content:space-between"><h2>نتيجة ' + esc(att.name) + ' - ' + exName(ex) + '</h2><button class="btn alt sm" data-act="home">' + (S.tab === 'supervisor' ? 'رمز آخر' : 'رجوع للنماذج') + '</button></div>';
-    h += '<div class="card hero"><div class="big">' + ar(r.pct) + '٪</div><div class="lvl" style="color:var(--' + (lv.c === 'h' ? 'ok' : lv.c === 'm' ? 'warn' : 'bad') + ')">' + lv.n + '</div><div>' + esc(lv.t) + '</div>' +
+    if(r.school)h+='<div class="card hero"><div class="lvl">'+esc(evaluationLabel(r))+'</div><p>'+(r.school.state==='pending'?'تم حفظ الحل. لم يُمنح أي تقدير حتى الآن؛ قيّمه وفق المعايير الأربعة أدناه.':r.school.state==='blank'?'لم تُرفق إجابة ولم تكتب فقرة.':'هذه الدرجة تقييم يدوي من ٧ وفق المعايير الموضحة.')+'</p></div>';else if(!r.tot&&r.pend)h+='<div class="card hero"><div class="lvl">بانتظار التقييم اليدوي</div><p>تم حفظ الإجابات الكتابية أو المصورة. تظهر الدرجة بعد تقييمها.</p></div>';else h += '<div class="card hero"><div class="big">' + ar(r.pct) + '٪</div><div class="lvl" style="color:var(--' + (lv.c === 'h' ? 'ok' : lv.c === 'm' ? 'warn' : 'bad') + ')">' + lv.n + '</div><div>' + esc(lv.t) + '</div>' +
       '<div class="stats"><span class="stat">صحيحة: ' + ar(r.ok) + '</span><span class="stat">خاطئة: ' + ar(r.bad) + '</span>' + (r.pend ? '<span class="stat">بانتظار التقييم: ' + ar(r.pend) + '</span>' : '') + '</div>' +
       (r.pend ? '<div class="note">' + ar(r.pend) + ' بنداً كتابياً أو مصوراً ينتظر التقييم. النسبة مؤقتة حتى يقيّم الطالب أو المشرف هذه الإجابات، ولا تُصحّح الصور تلقائيًا.</div>' : '') + '</div>';
     
-    h += lessonsBlock(r.byL, true);
+    if(!r.school)h += lessonsBlock(r.byL, true);
     h += '<h2>أسئلتك</h2><div class="tabs"><button data-act="rf" data-v="bad" aria-pressed="' + (S.rf === 'bad') + '">الأخطاء وما ينتظر التقييم</button><button data-act="rf" data-v="all" aria-pressed="' + (S.rf === 'all') + '">كل الأسئلة</button></div>';
     var n = 0, shownP = [];
     itemsOf(ex).forEach(function (it) {
       var gs = units(ex).filter(function (u) { return u.item === it; }).map(function (u) { return r.g[u.uid]; });
-      var show = S.rf === 'all' || gs.indexOf(0) >= 0 || gs.indexOf(null) >= 0;
+      var show = r.school || S.rf === 'all' || gs.indexOf(0) >= 0 || gs.indexOf(null) >= 0;
       if (show) { n++; var sc = secOf(ex, it); if (sc && sc.passage && shownP.indexOf(sc) < 0) { shownP.push(sc); h += passageHtml(sc, false); } h += reviewItem(ex, it, att, r); }
     });
     if (!n) h += '<div class="card empty">ما شاء الله! لا توجد أخطاء في هذا النموذج.</div>';
@@ -603,21 +619,21 @@ window.ExamWord={export:exportDoc};
     return h;
   }
   function reportData(name) {
-    var byL = {}, rows = [], tot = 0, ok = 0;
+    var byL = {}, rows = [], tot = 0, ok = 0, pend = 0;
     EX.forEach(function (ex) {
       var a = attFor(name, ex.id); if (!a) return;
       var r = result(ex, a); rows.push({ ex: ex, r: r, ts: a.ts });
-      tot += r.tot; ok += r.ok;
+      tot += r.tot; ok += r.ok;pend+=r.pend;
       Object.keys(r.byL).forEach(function (k) {
         var L = r.byL[k], T = byL[k] || (byL[k] = { les: L.les, ok: 0, n: 0, pend: 0, pages: [] });
         T.ok += L.ok; T.n += L.n; L.pages.forEach(function (p) { if (T.pages.indexOf(p) < 0) T.pages.push(p); });
       });
     });
-    return { byL: byL, rows: rows, tot: tot, ok: ok, pct: tot ? Math.round(ok / tot * 100) : 0 };
+    return { byL: byL, rows: rows, tot: tot, ok: ok, pend:pend,pct: tot ? Math.round(ok / tot * 100) : 0 };
   }
   function reportText(name, d) {
-    var t = 'تقرير الطالب: ' + name + '\nعدد النماذج المحلولة: ' + ar(d.rows.length) + ' | النسبة العامة: ' + ar(d.pct) + '٪ (' + level(d.pct).n + ')\n\nالنماذج:\n';
-    d.rows.forEach(function (x) { t += '- ' + exName(x.ex) + ': ' + ar(x.r.pct) + '٪\n'; });
+    var t = 'تقرير الطالب: ' + name + '\nعدد النماذج المحلولة: ' + ar(d.rows.length) + ' | '+(d.tot?'النسبة العامة للبنود المصححة: '+ar(d.pct)+'٪ ('+level(d.pct).n+')':d.pend?'بانتظار التقييم اليدوي':'لا توجد درجات آلية؛ انظر نتائج التعبير أدناه')+'\n\nالنماذج:\n';
+    d.rows.forEach(function (x) { t += '- ' + exName(x.ex) + ': ' + evaluationLabel(x.r) + '\n'; });
     t += '\nالدروس التي تحتاج مراجعة (من الأضعف):\n';
     var g = guidance(d.byL);
     if (!g.length) t += '- لا يوجد\n';
@@ -631,9 +647,9 @@ window.ExamWord={export:exportDoc};
     if (!ns.length) return h + '<div class="card empty">لا توجد نتائج بعد. حُلّ نموذجاً من قسم «الأسئلة» وسيظهر تقريرك هنا.</div>';
     var d = reportData(S.rn), lv = level(d.pct);
     h += '<div class="card"><label for="rn"><b>الطالب</b></label><select id="rn">' + ns.map(function (n) { return '<option' + (n === S.rn ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select></div>';
-    h += '<div class="card hero"><div class="muted">النسبة العامة في ' + ar(d.rows.length) + ' من ' + ar(EX.length) + ' نماذج</div><div class="big">' + ar(d.pct) + '٪</div><div class="lvl">' + lv.n + '</div><div>' + esc(lv.t) + '</div></div>';
+    h += d.tot?'<div class="card hero"><div class="muted">النسبة العامة للبنود المصححة (درجة التعبير من ٧ تُعرض مستقلة)</div><div class="big">' + ar(d.pct) + '٪</div><div class="lvl">' + lv.n + '</div><div>' + esc(lv.t) + '</div></div>':'<div class="card hero"><div class="lvl">'+(d.pend?'بانتظار التقييم اليدوي':'نتائج التعبير أدناه')+'</div><p>لا توجد درجات آلية حتى الآن.</p></div>';
     h += '<div class="card"><h3>النماذج المحلولة</h3>' + d.rows.map(function (x) {
-      return '<div class="lrow"><div class="nm">' + exName(x.ex) + '</div><div class="bar"><i class="' + barCls(x.r.pct) + '" style="width:' + x.r.pct + '%"></i></div><b>' + ar(x.r.pct) + '٪</b></div>';
+      return '<div class="lrow"><div class="nm">' + exName(x.ex) + '</div>'+(!x.r.school&&x.r.tot?'<div class="bar"><i class="' + barCls(x.r.pct) + '" style="width:' + x.r.pct + '%"></i></div>':'')+'<b>' + esc(evaluationLabel(x.r)) + '</b></div>';
     }).join('') + '</div>';
     h += lessonsBlock(d.byL, true);
     h += '<div class="row" style="margin-top:12px"><button class="btn alt" data-act="copy">نسخ التقرير</button><button class="btn alt" data-act="clear">حذف نتائج هذا الطالب</button></div><div id="rmsg" class="muted" role="status"></div>';
@@ -754,7 +770,8 @@ window.ExamWord={export:exportDoc};
     else if (a === 'viewres') { var nm2 = (($('#nm') || {}).value || '').trim(); if (nm2) S.name = nm2; S.resId = t.dataset.ex; S.view = KEYS_OK ? 'result' : 'sent'; render(false); }
     else if (a === 'rf') { S.rf = t.dataset.v; render(true); }
     else if (a === 'aex') { S.aex = t.dataset.v; render(false); }
-    else if (a === 'self') { var at = curAtt(); at.self = at.self || {}; at.self[t.dataset.u] = +t.dataset.v; persist(); render(true); }
+    else if(a==='rubricsave'||a==='rubricreset'){var at=curAtt();if(!at||at.exam!=='07')return;var it=itemsOf(examById(at.exam))[0];if(!writingSubmitted(at,it))return;if(a==='rubricreset'){delete at.schoolRubric;persist();render(true);return;}var vals={};for(const c of SCHOOL_CRITERIA){var v=$('#rubric-'+c.key)?.value;if(v==null||v===''){var st=$('#rubric-status');if(st)st.textContent='اختر درجة لكل معيار أولًا.';return;}vals[c.key]=Number(v);}var pts=checkedRubric(vals);if(!pts)return;at.schoolRubric=pts;persist();render(true);}
+    else if (a === 'self') { var at = curAtt();if(at?.exam==='07')return; at.self = at.self || {}; at.self[t.dataset.u] = +t.dataset.v; persist(); render(true); }
     else if (a === 'man') { var at2 = curAtt(); at2.man = at2.man || {}; if (at2.man[t.dataset.u]) delete at2.man[t.dataset.u]; else at2.man[t.dataset.u] = 1; persist(); render(true); }
     else if (a === 'copy') {
       var txt = reportText(S.rn, reportData(S.rn)), m = $('#rmsg');
