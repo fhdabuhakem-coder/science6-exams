@@ -299,8 +299,18 @@ window.ExamWord={export:exportDoc};
     return '<table class="t"><tr><th style="width:52px">الحرف</th><th>' + esc(it.col2Title) + '</th></tr>' +
       it.choices.map(function (c) { return '<tr><td><b>' + esc(c.k) + '</b></td><td>' + esc(c.t) + '</td></tr>'; }).join('') + '</table>';
   }
+  function writingGuide(it,study) {
+    var g=it.studyGuide;if(!g)return '';
+    var h='<div class="card writing-guide" dir="rtl" style="margin:10px 0;background:#eef7ff"><h3 style="margin:0 0 7px">شرح المطلوب بالعربي</h3><p>'+esc(g.question)+'</p><ol style="padding-inline-start:22px">'+g.steps.map(x=>'<li>'+esc(x.replace(/^.[.]?\\s*/,'').replace(/^[.،]\\s*/,''))+'</li>').join('')+'</ol>';
+    if(study){
+      h+='<h3>شرح النص جملة جملة</h3>'+g.sentences.map(function(x){return '<div style="padding:9px 0;border-top:1px solid #dce5ef"><p dir="ltr" lang="en" style="text-align:left;color:#174e83;font-weight:bold;margin:3px 0">'+esc(x[0])+'</p><p style="margin:3px 0">'+esc(x[1])+'</p></div>';}).join('');
+      h+='<h3>كلمات تساعدك على الحفظ</h3><div style="display:flex;flex-wrap:wrap;gap:6px">'+g.vocab.map(function(x){return '<span style="background:white;border-radius:8px;padding:7px 10px"><b dir="ltr" lang="en">'+esc(x[0])+'</b> · '+esc(x[1])+'</span>';}).join('')+'</div><h3>طريقة الحفظ</h3><p>'+esc(g.memorize)+'</p><button class="btn" data-act="writingpractice">✏️ ارجع للتدريب على الكتابة</button>';
+    }else h+='<p class="muted">اكتب الجمل الأربع على الأقل ثم جملة ختامية، ولا تقل عن ٣٠ كلمة.</p><button type="button" class="btn alt sm" data-act="writingstudy">📖 شرح النص جملة جملة للحفظ</button>';
+    return h+'</div>';
+  }
   function renderItemForm(ex, it, ans) {
     var h = '<div class="q" id="q-' + esc(it.id) + '"'+(window.ExamInk?ExamInk.attrs(S.cur,it,saveDraft,{lang:'en',attach:photoEligible(it)?function(d){var c=S.cur;if(!c||!ExamTools.validImage(d))return false;c.pics=c.pics||{};var list=c.pics[it.id]=c.pics[it.id]||[];if(list.length>=6)return false;list.push(d);Object.keys(c.ans).filter(k=>k===it.id||k.startsWith(it.id+'.')).forEach(k=>delete c.ans[k]);storePhotos();render(true);return true;}:null}):'')+'>' + head(ex, it);
+    if(it.studyGuide)h+=writingGuide(it,false);
     var v = ans[it.id] || '';
     if (it.type === 'mcq') {
       h += it.options.map(function (o) {
@@ -433,6 +443,7 @@ window.ExamWord={export:exportDoc};
       h += k.atable ? '<div class="ans">الإجابة النموذجية:</div>' + tableTag(k.atable) : '<div class="ans">الإجابة النموذجية: ' + '<div lang="en" dir="ltr">'+escBr(k.a)+'</div></div>';
       if (k.note) h += '<div class="note">' + esc(k.note) + '</div>';
       if (k.ex) h += '<div class="why">' + esc(k.ex) + '</div>';
+      if(it.studyGuide)h+=writingGuide(it,true);
       if (att && (mine || photoProvided(att,it.id))) {
         var sv = att.self && att.self[it.id];
         h += '<div class="row"><span class="muted">قيّم الإجابة بعد مقارنتها بالنموذج:</span><button class="btn sm' + (sv === 1 ? '' : ' alt') + '" data-act="self" data-u="' + esc(it.id) + '" data-v="1">مطابقة للنموذج</button><button class="btn sm' + (sv === 0 ? '' : ' alt') + '" data-act="self" data-u="' + esc(it.id) + '" data-v="0">غير مطابقة</button></div>';
@@ -477,7 +488,7 @@ window.ExamWord={export:exportDoc};
         '<div class="muted">' + ar(us) + ' بنداً للتصحيح</div>' + (ex.note ? '<div class="muted" style="margin-top:4px">' + esc(ex.note) + '</div>' : '') +
         (att && !KEYS_OK ? '<div style="margin:6px 0"><span class="chip ok">تم الإنهاء</span></div>' : '') + (rs ? '<div style="margin:6px 0"><span class="chip ' + (rs.pct >= 80 ? 'ok' : rs.pct >= 50 ? 'warn' : 'bad') + '">آخر نتيجة ' + ar(rs.pct) + '٪</span></div>' : '<div style="height:12px"></div>') +
         '<div class="row"><button class="btn sm" data-act="start" data-ex="' + ex.id + '">' + (draftFor(ex.id,S.name)?'استئناف الحل':rs ? 'أعد الحل' : 'ابدأ الحل') + '</button>' +
-        (att ? '<button class="btn alt sm" data-act="viewres" data-ex="' + ex.id + '">' + (KEYS_OK ? 'عرض النتيجة' : 'إرسال الإجابات') + '</button>' : '') + '</div><div class="row" style="margin-top:6px"><button class="btn alt sm" data-act="directlink" data-ex="'+esc(ex.id)+'">نسخ رابط النموذج</button></div></div>';
+        (att ? '<button class="btn alt sm" data-act="viewres" data-ex="' + ex.id + '">' + (KEYS_OK ? 'عرض النتيجة' : 'إرسال الإجابات') + '</button>' : '') + '</div><div class="row" style="margin-top:6px"><button class="btn alt sm" data-act="directlink" data-ex="'+esc(ex.id)+'">نسخ رابط النموذج</button>'+(ex.id==='07'?'<button class="btn alt sm" data-act="writingstudy">📖 شرح النص والحفظ</button>':'')+'</div></div>';
     }).join('') + '</div>';
     if(!S.link) h+='<h2>الطباعة والتنزيل</h2>'+EX.map(ex=>'<div class="card"><b>'+exName(ex)+'</b><div class="row">'+['printq','printa','wordq','worda'].map((act,i)=>'<button class="btn alt sm" data-act="'+act+'" data-ex="'+ex.id+'">'+['طباعة الأسئلة / PDF','طباعة الحل / PDF','أسئلة Word','حل Word'][i]+'</button>').join('')+'</div></div>').join('');
 
@@ -718,7 +729,7 @@ window.ExamWord={export:exportDoc};
   document.addEventListener('click', function (e) {
     var t = e.target.closest('[data-tab],[data-act]'); if (!t) return;
     if (t.dataset.tab) return setTab(t.dataset.tab);
-    var a = t.dataset.act; if(a==='directlink'){var url=modelLink(t.dataset.ex);if(navigator.clipboard)navigator.clipboard.writeText(url).then(()=>t.textContent='تم النسخ').catch(()=>prompt('انسخ الرابط',url));else prompt('انسخ الرابط',url);return;}
+    var a = t.dataset.act; if(a==='writingstudy'){S.aex='07';S.alf='all';setTab('answers');return;}if(a==='writingpractice'){if(S.cur?.id==='07'||(!S.cur&&requestedExamId()==='07')){setTab('questions');return;}location.href=modelLink('07');return;} if(a==='directlink'){var url=modelLink(t.dataset.ex);if(navigator.clipboard)navigator.clipboard.writeText(url).then(()=>t.textContent='تم النسخ').catch(()=>prompt('انسخ الرابط',url));else prompt('انسخ الرابط',url);return;}
     if(/^(print|word)[qa]$/.test(a)){printUpdated(examById(t.dataset.ex),a.endsWith('a'),a.startsWith('word'));return;}
     if (a === 'package') { var at0=curAtt(); if(at0)downloadPackage(at0); return; }
     if (a === 'hint') { doHint(t.dataset.id); return; }

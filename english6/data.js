@@ -5257,7 +5257,7 @@ window.KEYS={};window.EXAMS=[
  "id": "07",
  "title": "تعبير مرسل من المدرسة – الحيوان المفضل",
  "official": false,
- "note": "سؤال التعبير المرسل من المدرسة للمراجعة؛ ٣٠ كلمة على الأقل. يمكنك حلّه أو مراجعة نموذج الإجابة.",
+ "note": "تعبير مرسل من المدرسة للمراجعة، ٣٠ كلمة على الأقل. ابدأ بشرح النص والحفظ ثم جرب الكتابة من الذاكرة.",
  "sections": [
   {
    "title": "Writing – My Favorite Animal",
@@ -5271,6 +5271,72 @@ window.KEYS={};window.EXAMS=[
        "type": "text",
        "pg": "تعبير مستقل",
        "src": "المصدر: سؤال التعبير المرسل من المدرسة (الصورة المرفقة بلا رقم صفحة).",
+       "studyGuide": {
+        "question": "اكتب باللغة الإنجليزية فقرة عن حيوانك المفضل من ٣٠ كلمة على الأقل. تكلم عن اسمه، أين يعيش، ماذا يأكل، ولماذا تحبه.",
+        "steps": [
+         "١. اذكر اسم الحيوان المفضل.",
+         "٢. وضّح مكان عيشه.",
+         "٣. اذكر الطعام الذي يأكله.",
+         "٤. اذكر سبب حبك له، ثم أضف جملة ختامية."
+        ],
+        "sentences": [
+         [
+          "My favorite animal is the cat.",
+          "حيواني المفضل هو القط."
+         ],
+         [
+          "Cats live in homes with people as pets.",
+          "تعيش القطط في البيوت مع الناس كحيوانات أليفة."
+         ],
+         [
+          "They like to eat meat, fish, and special cat food.",
+          "تحب أكل اللحم والسمك وطعام القطط الخاص."
+         ],
+         [
+          "I like cats because they are very cute, clean, and playful.",
+          "أحب القطط لأنها لطيفة جدًا ونظيفة ومرحة."
+         ],
+         [
+          "I enjoy spending time with them every day.",
+          "أستمتع بقضاء الوقت معها كل يوم."
+         ]
+        ],
+        "vocab": [
+         [
+          "favorite",
+          "مفضل"
+         ],
+         [
+          "pets",
+          "حيوانات أليفة"
+         ],
+         [
+          "meat",
+          "لحم"
+         ],
+         [
+          "fish",
+          "سمك"
+         ],
+         [
+          "cute",
+          "لطيف"
+         ],
+         [
+          "clean",
+          "نظيف"
+         ],
+         [
+          "playful",
+          "مرح"
+         ],
+         [
+          "enjoy",
+          "أستمتع"
+         ]
+        ],
+        "memorize": "اقرأ كل جملة مع معناها، ثم غطِّ النص الإنجليزي وحاول قولها من الذاكرة. بعد حفظ الجمل الخمس، ارجع إلى الحل واكتب الفقرة كاملة دون النظر. راجع الحروف الكبيرة والنقاط وعدد الكلمات."
+       },
        "text": "Write at least 30 words about your favorite animal: What is it? Where does it live? What does it eat? Why do you like it?",
        "hint": "رتّب الفقرة: My favorite animal is ... / It lives ... / It eats ... / I like it because ... . أضف جملة ختامية واستخدم الحروف الكبيرة والنقاط.",
        "k": {
