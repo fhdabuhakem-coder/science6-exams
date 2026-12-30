@@ -5255,9 +5255,9 @@ window.KEYS={};window.EXAMS=[
 ,
 {
  "id": "07",
- "title": "تدريب التعبير – الحيوان المفضل",
+ "title": "تعبير مرسل من المدرسة – الحيوان المفضل",
  "official": false,
- "note": "سؤال التعبير من الصورة المرفقة للمراجعة؛ ٣٠ كلمة على الأقل. يمكنك حلّه أو مراجعة نموذج الإجابة.",
+ "note": "سؤال التعبير المرسل من المدرسة للمراجعة؛ ٣٠ كلمة على الأقل. يمكنك حلّه أو مراجعة نموذج الإجابة.",
  "sections": [
   {
    "title": "Writing – My Favorite Animal",
@@ -5270,7 +5270,7 @@ window.KEYS={};window.EXAMS=[
        "lb": 1,
        "type": "text",
        "pg": "تعبير مستقل",
-       "src": "المصدر: صورة سؤال التعبير المرفقة (بلا رقم صفحة).",
+       "src": "المصدر: سؤال التعبير المرسل من المدرسة (الصورة المرفقة بلا رقم صفحة).",
        "text": "Write at least 30 words about your favorite animal: What is it? Where does it live? What does it eat? Why do you like it?",
        "hint": "رتّب الفقرة: My favorite animal is ... / It lives ... / It eats ... / I like it because ... . أضف جملة ختامية واستخدم الحروف الكبيرة والنقاط.",
        "k": {
