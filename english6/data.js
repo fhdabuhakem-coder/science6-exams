@@ -4809,178 +4809,157 @@ window.KEYS={};window.EXAMS=[
    }
   ]
  },
-{
- "id": "05",
- "title": "نموذج من معلم - الفهم القرائي",
- "sections": [
-  {
-   "title": "خالد في المزرعة",
-   "parts": [
-    {
-     "instruction": "Write (T) or (F). — صح أو خطأ",
-     "items": [
-      {
-       "id": "1",
-       "lb": 1,
-       "text": "The family visited a zoo.",
-       "pg": 2,
-       "type": "mcq",
-       "hint": "قارن العبارة بما ورد في القطعة، وانتبه إلى المكان والفعل والعدد.",
-       "options": [
-        {
-         "k": "A",
-         "t": "True"
+ {
+  "id": "05",
+  "title": "نموذج من معلم - الفهم القرائي",
+  "sections": [
+   {
+    "title": "خالد في المزرعة",
+    "parts": [
+     {
+      "instruction": "Write (T) or (F). — صح أو خطأ",
+      "items": [
+       {
+        "id": "1",
+        "lb": 1,
+        "text": "The family visited a zoo.",
+        "pg": 2,
+        "type": "mcq",
+        "hint": "قارن العبارة بما ورد في القطعة، وانتبه إلى المكان والفعل والعدد.",
+        "options": [
+         {
+          "k": "A",
+          "t": "True"
+         },
+         {
+          "k": "B",
+          "t": "False"
+         }
+        ],
+        "k": {
+         "a": "B",
+         "ex": "زارت العائلة مزرعة وليست حديقة حيوان."
         },
-        {
-         "k": "B",
-         "t": "False"
-        }
-       ],
-       "k": {
-        "a": "B",
-        "ex": "زارت العائلة مزرعة وليست حديقة حيوان."
+        "builderType": "tf"
        },
-       "builderType": "tf"
-      },
-      {
-       "id": "2",
-       "lb": 2,
-       "text": "They saw camels.",
-       "pg": 2,
-       "type": "mcq",
-       "hint": "قارن العبارة بما ورد في القطعة، وانتبه إلى المكان والفعل والعدد.",
-       "options": [
-        {
-         "k": "A",
-         "t": "True"
+       {
+        "id": "2",
+        "lb": 2,
+        "text": "They saw camels.",
+        "pg": 2,
+        "type": "mcq",
+        "hint": "قارن العبارة بما ورد في القطعة، وانتبه إلى المكان والفعل والعدد.",
+        "options": [
+         {
+          "k": "A",
+          "t": "True"
+         },
+         {
+          "k": "B",
+          "t": "False"
+         }
+        ],
+        "k": {
+         "a": "A",
+         "ex": "ذكر خالد الإبل مع الماعز والبط."
         },
-        {
-         "k": "B",
-         "t": "False"
-        }
-       ],
-       "k": {
-        "a": "A",
-        "ex": "ذكر خالد الإبل مع الماعز والبط."
+        "builderType": "tf"
        },
-       "builderType": "tf"
-      },
-      {
-       "id": "3",
-       "lb": 3,
-       "text": "They ate under a tree.",
-       "pg": 2,
-       "type": "mcq",
-       "hint": "قارن العبارة بما ورد في القطعة، وانتبه إلى المكان والفعل والعدد.",
-       "options": [
-        {
-         "k": "A",
-         "t": "True"
+       {
+        "id": "3",
+        "lb": 3,
+        "text": "They ate under a tree.",
+        "pg": 2,
+        "type": "mcq",
+        "hint": "قارن العبارة بما ورد في القطعة، وانتبه إلى المكان والفعل والعدد.",
+        "options": [
+         {
+          "k": "A",
+          "t": "True"
+         },
+         {
+          "k": "B",
+          "t": "False"
+         }
+        ],
+        "k": {
+         "a": "A",
+         "ex": "تناولت العائلة الطعام تحت شجرة كبيرة."
         },
-        {
-         "k": "B",
-         "t": "False"
-        }
-       ],
-       "k": {
-        "a": "A",
-        "ex": "تناولت العائلة الطعام تحت شجرة كبيرة."
-       },
-       "builderType": "tf"
-      }
-     ],
-     "label": "A"
-    },
-    {
-     "instruction": "Choose. — اختر الإجابة الصحيحة",
-     "items": [
-      {
-       "id": "4",
-       "lb": 4,
-       "text": "They visited the farm last ____.",
-       "pg": 2,
-       "type": "mcq",
-       "hint": "ابحث عن اليوم بعد كلمة Last.",
-       "options": [
-        {
-         "k": "A",
-         "t": "Monday"
-        },
-        {
-         "k": "B",
-         "t": "Friday"
-        },
-        {
-         "k": "C",
-         "t": "Sunday"
-        }
-       ],
-       "k": {
-        "a": "B",
-        "ex": "ابحث عن اليوم بعد كلمة Last. — Friday"
+        "builderType": "tf"
        }
-      },
-      {
-       "id": "5",
-       "lb": 5,
-       "text": "His brother hurt his ____.",
-       "pg": 2,
-       "type": "mcq",
-       "hint": "حدّد العضو الذي وضعت عليه الأم الضمادة.",
-       "options": [
-        {
-         "k": "A",
-         "t": "hand"
-        },
-        {
-         "k": "B",
-         "t": "toe"
-        },
-        {
-         "k": "C",
-         "t": "knee"
+      ],
+      "label": "A"
+     },
+     {
+      "instruction": "Choose. — اختر الإجابة الصحيحة",
+      "items": [
+       {
+        "id": "4",
+        "lb": 4,
+        "text": "They visited the farm last ____.",
+        "pg": 2,
+        "type": "mcq",
+        "hint": "ابحث عن اليوم بعد كلمة Last.",
+        "options": [
+         {
+          "k": "A",
+          "t": "Monday"
+         },
+         {
+          "k": "B",
+          "t": "Friday"
+         },
+         {
+          "k": "C",
+          "t": "Sunday"
+         }
+        ],
+        "k": {
+         "a": "B",
+         "ex": "ابحث عن اليوم بعد كلمة Last. — Friday"
         }
-       ],
-       "k": {
-        "a": "C",
-        "ex": "حدّد العضو الذي وضعت عليه الأم الضمادة. — knee"
-       }
-      }
-     ],
-     "label": "B"
-    },
-    {
-     "label": "C",
-     "instruction": "Answer. — اختر الإجابة أو أرفق صورة الحل",
-     "items": [
-      {
-       "id": "6",
-       "lb": 6,
-       "text": "Where does Khalid live?",
-       "pg": 2,
-       "type": "mcq",
-       "hint": "ابحث عن اسم المكان بعد عبارة I live in.",
-       "options": [
-        {
-         "k": "A",
-         "t": "Al-Ahsa"
-        },
-        {
-         "k": "B",
-         "t": "Jeddah"
-        },
-        {
-         "k": "C",
-         "t": "Riyadh"
-        }
-       ],
-       "k": {
-        "a": "A",
-        "ex": "ابحث عن اسم المكان بعد عبارة I live in. — Al-Ahsa"
        },
-       "original": {
-        "type": "text",
+       {
+        "id": "5",
+        "lb": 5,
+        "text": "His brother hurt his ____.",
+        "pg": 2,
+        "type": "mcq",
+        "hint": "حدّد العضو الذي وضعت عليه الأم الضمادة.",
+        "options": [
+         {
+          "k": "A",
+          "t": "hand"
+         },
+         {
+          "k": "B",
+          "t": "toe"
+         },
+         {
+          "k": "C",
+          "t": "knee"
+         }
+        ],
+        "k": {
+         "a": "C",
+         "ex": "حدّد العضو الذي وضعت عليه الأم الضمادة. — knee"
+        }
+       }
+      ],
+      "label": "B"
+     },
+     {
+      "label": "C",
+      "instruction": "Answer. — اختر الإجابة أو أرفق صورة الحل",
+      "items": [
+       {
+        "id": "6",
+        "lb": 6,
         "text": "Where does Khalid live?",
+        "pg": 2,
+        "type": "mcq",
+        "hint": "ابحث عن اسم المكان بعد عبارة I live in.",
         "options": [
          {
           "k": "A",
@@ -4996,38 +4975,38 @@ window.KEYS={};window.EXAMS=[
          }
         ],
         "k": {
-         "a": "A"
-        }
-       }
-      },
-      {
-       "id": "7",
-       "lb": 7,
-       "text": "What did they see in the pond?",
-       "pg": 2,
-       "type": "mcq",
-       "hint": "أي الحيوانات كان يسبح؟",
-       "options": [
-        {
-         "k": "A",
-         "t": "Goats"
+         "a": "A",
+         "ex": "ابحث عن اسم المكان بعد عبارة I live in. — Al-Ahsa"
         },
-        {
-         "k": "B",
-         "t": "Camels"
-        },
-        {
-         "k": "C",
-         "t": "Ducks"
+        "original": {
+         "type": "text",
+         "text": "Where does Khalid live?",
+         "options": [
+          {
+           "k": "A",
+           "t": "Al-Ahsa"
+          },
+          {
+           "k": "B",
+           "t": "Jeddah"
+          },
+          {
+           "k": "C",
+           "t": "Riyadh"
+          }
+         ],
+         "k": {
+          "a": "A"
+         }
         }
-       ],
-       "k": {
-        "a": "C",
-        "ex": "أي الحيوانات كان يسبح؟ — Ducks"
        },
-       "original": {
-        "type": "text",
+       {
+        "id": "7",
+        "lb": 7,
         "text": "What did they see in the pond?",
+        "pg": 2,
+        "type": "mcq",
+        "hint": "أي الحيوانات كان يسبح؟",
         "options": [
          {
           "k": "A",
@@ -5043,312 +5022,454 @@ window.KEYS={};window.EXAMS=[
          }
         ],
         "k": {
-         "a": "C"
+         "a": "C",
+         "ex": "أي الحيوانات كان يسبح؟ — Ducks"
+        },
+        "original": {
+         "type": "text",
+         "text": "What did they see in the pond?",
+         "options": [
+          {
+           "k": "A",
+           "t": "Goats"
+          },
+          {
+           "k": "B",
+           "t": "Camels"
+          },
+          {
+           "k": "C",
+           "t": "Ducks"
+          }
+         ],
+         "k": {
+          "a": "C"
+         }
         }
        }
-      }
+      ]
+     }
+    ],
+    "passage": {
+     "title": "Text 1",
+     "paras": [
+      "My name is Khalid. I live in Al-Ahsa with my family. Last Friday, we visited a farm. We saw camels, goats and ducks. The ducks were swimming in a small pond. My little brother fell over and hurt his knee. My mother put a bandage on it. After that, we ate bread, eggs and dates under a big tree."
      ]
     }
-   ],
-   "passage": {
-    "title": "Text 1",
-    "paras": [
-     "My name is Khalid. I live in Al-Ahsa with my family. Last Friday, we visited a farm. We saw camels, goats and ducks. The ducks were swimming in a small pond. My little brother fell over and hurt his knee. My mother put a bandage on it. After that, we ate bread, eggs and dates under a big tree."
-    ]
-   }
-  },
-  {
-   "title": "الحفل المدرسي",
-   "parts": [
-    {
-     "instruction": "Write (T) for true or (F) for false. — صح أو خطأ",
-     "items": [
-      {
-       "id": "8",
-       "lb": 8,
-       "text": "Fahad plays the violin.",
-       "pg": 2,
-       "type": "mcq",
-       "hint": "قارن العبارة بما ورد في القطعة، وانتبه إلى المكان والفعل والعدد.",
-       "options": [
-        {
-         "k": "A",
-         "t": "True"
-        },
-        {
-         "k": "B",
-         "t": "False"
-        }
-       ],
-       "k": {
-        "a": "B",
-        "ex": "عزف فهد على العود في النص."
-       },
-       "builderType": "tf"
-      },
-      {
-       "id": "9",
-       "lb": 9,
-       "text": "He has played for three years.",
-       "pg": 2,
-       "type": "mcq",
-       "hint": "قارن العبارة بما ورد في القطعة، وانتبه إلى المكان والفعل والعدد.",
-       "options": [
-        {
-         "k": "A",
-         "t": "True"
-        },
-        {
-         "k": "B",
-         "t": "False"
-        }
-       ],
-       "k": {
-        "a": "A",
-        "ex": "وردت عبارة for three years وتعني ثلاث سنوات."
-       },
-       "builderType": "tf"
-      },
-      {
-       "id": "10",
-       "lb": 10,
-       "text": "The concert was at his school.",
-       "pg": 2,
-       "type": "mcq",
-       "hint": "قارن العبارة بما ورد في القطعة، وانتبه إلى المكان والفعل والعدد.",
-       "options": [
-        {
-         "k": "A",
-         "t": "True"
-        },
-        {
-         "k": "B",
-         "t": "False"
-        }
-       ],
-       "k": {
-        "a": "A",
-        "ex": "أقيم الحفل في مدرسته."
-       },
-       "builderType": "tf"
-      },
-      {
-       "id": "11",
-       "lb": 11,
-       "text": "His family stayed at home.",
-       "pg": 2,
-       "type": "mcq",
-       "hint": "قارن العبارة بما ورد في القطعة، وانتبه إلى المكان والفعل والعدد.",
-       "options": [
-        {
-         "k": "A",
-         "t": "True"
-        },
-        {
-         "k": "B",
-         "t": "False"
-        }
-       ],
-       "k": {
-        "a": "B",
-        "ex": "حضرت أسرته لمشاهدته."
-       },
-       "builderType": "tf"
-      }
-     ],
-     "label": "A"
-    },
-    {
-     "instruction": "Choose the correct answer. — اختر الإجابة الصحيحة",
-     "items": [
-      {
-       "id": "12",
-       "lb": 12,
-       "text": "The concert was on ____.",
-       "pg": 2,
-       "type": "mcq",
-       "hint": "ابحث عن يوم الحفل بعد On.",
-       "options": [
-        {
-         "k": "A",
-         "t": "Sunday"
-        },
-        {
-         "k": "B",
-         "t": "Thursday"
-        },
-        {
-         "k": "C",
-         "t": "Monday"
-        }
-       ],
-       "k": {
-        "a": "B",
-        "ex": "ابحث عن يوم الحفل بعد On. — Thursday"
-       }
-      },
-      {
-       "id": "13",
-       "lb": 13,
-       "text": "His sister played with a ____.",
-       "pg": 2,
-       "type": "mcq",
-       "hint": "ما الآلة الصغيرة التي لعبت بها أخته؟",
-       "options": [
-        {
-         "k": "A",
-         "t": "drum"
-        },
-        {
-         "k": "B",
-         "t": "ball"
-        },
-        {
-         "k": "C",
-         "t": "doll"
-        }
-       ],
-       "k": {
-        "a": "A",
-        "ex": "ما الآلة الصغيرة التي لعبت بها أخته؟ — drum"
-       }
-      },
-      {
-       "id": "14",
-       "lb": 14,
-       "text": "After the concert they ate ____.",
-       "pg": 2,
-       "type": "mcq",
-       "hint": "راجع الوجبة بعد الحفل.",
-       "options": [
-        {
-         "k": "A",
-         "t": "bread"
-        },
-        {
-         "k": "B",
-         "t": "rice"
-        },
-        {
-         "k": "C",
-         "t": "pizza"
-        }
-       ],
-       "k": {
-        "a": "C",
-        "ex": "راجع الوجبة بعد الحفل. — pizza"
-       }
-      }
-     ],
-     "label": "B"
-    }
-   ],
-   "passage": {
-    "title": "Text 2",
-    "paras": [
-     "Fahad loves music. He has played the oud for three years. On Thursday, there was a concert at his school. Fahad played with his friends, and his family came to watch. His little sister played with a small drum. After the concert, they ate pizza and strawberries."
-    ]
-   }
-  }
- ]
-}
-,
-{
- "id": "07",
- "title": "تعبير مرسل من المدرسة – الحيوان المفضل",
- "official": false,
- "note": "تعبير مرسل من المدرسة للمراجعة، ٣٠ كلمة على الأقل. ابدأ بشرح النص والحفظ ثم جرب الكتابة من الذاكرة.",
- "sections": [
-  {
-   "title": "Writing – My Favorite Animal",
-   "parts": [
-    {
-     "instruction": "اكتب فقرة بالإنجليزية من ٣٠ كلمة على الأقل، وأجب عن الأسئلة الأربعة. يمكنك الكتابة هنا أو رفع صورة حلّك بخط اليد. التقييم يدوي.",
-     "items": [
-      {
-       "id": "1",
-       "lb": 1,
-       "type": "text",
-       "pg": "تعبير مستقل",
-       "src": "المصدر: سؤال التعبير المرسل من المدرسة (الصورة المرفقة بلا رقم صفحة).",
-       "studyGuide": {
-        "question": "اكتب باللغة الإنجليزية فقرة عن حيوانك المفضل من ٣٠ كلمة على الأقل. تكلم عن اسمه، أين يعيش، ماذا يأكل، ولماذا تحبه.",
-        "steps": [
-         "١. اذكر اسم الحيوان المفضل.",
-         "٢. وضّح مكان عيشه.",
-         "٣. اذكر الطعام الذي يأكله.",
-         "٤. اذكر سبب حبك له، ثم أضف جملة ختامية."
+   },
+   {
+    "title": "الحفل المدرسي",
+    "parts": [
+     {
+      "instruction": "Write (T) for true or (F) for false. — صح أو خطأ",
+      "items": [
+       {
+        "id": "8",
+        "lb": 8,
+        "text": "Fahad plays the violin.",
+        "pg": 2,
+        "type": "mcq",
+        "hint": "قارن العبارة بما ورد في القطعة، وانتبه إلى المكان والفعل والعدد.",
+        "options": [
+         {
+          "k": "A",
+          "t": "True"
+         },
+         {
+          "k": "B",
+          "t": "False"
+         }
         ],
-        "sentences": [
-         [
-          "My favorite animal is the cat.",
-          "حيواني المفضل هو القط."
-         ],
-         [
-          "Cats live in homes with people as pets.",
-          "تعيش القطط في البيوت مع الناس كحيوانات أليفة."
-         ],
-         [
-          "They like to eat meat, fish, and special cat food.",
-          "تحب أكل اللحم والسمك وطعام القطط الخاص."
-         ],
-         [
-          "I like cats because they are very cute, clean, and playful.",
-          "أحب القطط لأنها لطيفة جدًا ونظيفة ومرحة."
-         ],
-         [
-          "I enjoy spending time with them every day.",
-          "أستمتع بقضاء الوقت معها كل يوم."
-         ]
-        ],
-        "vocab": [
-         [
-          "favorite",
-          "مفضل"
-         ],
-         [
-          "pets",
-          "حيوانات أليفة"
-         ],
-         [
-          "meat",
-          "لحم"
-         ],
-         [
-          "fish",
-          "سمك"
-         ],
-         [
-          "cute",
-          "لطيف"
-         ],
-         [
-          "clean",
-          "نظيف"
-         ],
-         [
-          "playful",
-          "مرح"
-         ],
-         [
-          "enjoy",
-          "أستمتع"
-         ]
-        ],
-        "memorize": "اقرأ كل جملة مع معناها، ثم غطِّ النص الإنجليزي وحاول قولها من الذاكرة. بعد حفظ الجمل الخمس، ارجع إلى الحل واكتب الفقرة كاملة دون النظر. راجع الحروف الكبيرة والنقاط وعدد الكلمات."
+        "k": {
+         "a": "B",
+         "ex": "عزف فهد على العود في النص."
+        },
+        "builderType": "tf"
        },
-       "text": "Write at least 30 words about your favorite animal: What is it? Where does it live? What does it eat? Why do you like it?",
-       "hint": "رتّب الفقرة: My favorite animal is ... / It lives ... / It eats ... / I like it because ... . أضف جملة ختامية واستخدم الحروف الكبيرة والنقاط.",
-       "k": {
-        "a": "My favorite animal is the cat. Cats live in homes with people as pets. They like to eat meat, fish, and special cat food. I like cats because they are very cute, clean, and playful. I enjoy spending time with them every day.",
-        "note": "عدد كلمات النموذج المرفق: 43 كلمة. يمكنك اختيار حيوان آخر ما دامت الفقرة تجيب عن الأسئلة الأربعة. توزيع الدرجات حسب الصورة: الأفكار ٢، المفردات والقواعد ٢، آليات الكتابة (الحروف الكبيرة والترقيم) ١، الإملاء ٢، المجموع ٧ درجات. تُقيّم الفقرة يدويًا وفق هذه المعايير، ولا تُعتمد مطابقتها الحرفية للنموذج.",
-        "ex": "تأكد من أربعة عناصر: اسم الحيوان، مكان عيشه، طعامه، وسبب حبك له. اكتب ٣٠ كلمة على الأقل في جمل صحيحة ومترابطة، مع الإملاء والحروف الكبيرة وعلامات الترقيم."
+       {
+        "id": "9",
+        "lb": 9,
+        "text": "He has played for three years.",
+        "pg": 2,
+        "type": "mcq",
+        "hint": "قارن العبارة بما ورد في القطعة، وانتبه إلى المكان والفعل والعدد.",
+        "options": [
+         {
+          "k": "A",
+          "t": "True"
+         },
+         {
+          "k": "B",
+          "t": "False"
+         }
+        ],
+        "k": {
+         "a": "A",
+         "ex": "وردت عبارة for three years وتعني ثلاث سنوات."
+        },
+        "builderType": "tf"
+       },
+       {
+        "id": "10",
+        "lb": 10,
+        "text": "The concert was at his school.",
+        "pg": 2,
+        "type": "mcq",
+        "hint": "قارن العبارة بما ورد في القطعة، وانتبه إلى المكان والفعل والعدد.",
+        "options": [
+         {
+          "k": "A",
+          "t": "True"
+         },
+         {
+          "k": "B",
+          "t": "False"
+         }
+        ],
+        "k": {
+         "a": "A",
+         "ex": "أقيم الحفل في مدرسته."
+        },
+        "builderType": "tf"
+       },
+       {
+        "id": "11",
+        "lb": 11,
+        "text": "His family stayed at home.",
+        "pg": 2,
+        "type": "mcq",
+        "hint": "قارن العبارة بما ورد في القطعة، وانتبه إلى المكان والفعل والعدد.",
+        "options": [
+         {
+          "k": "A",
+          "t": "True"
+         },
+         {
+          "k": "B",
+          "t": "False"
+         }
+        ],
+        "k": {
+         "a": "B",
+         "ex": "حضرت أسرته لمشاهدته."
+        },
+        "builderType": "tf"
        }
-      }
+      ],
+      "label": "A"
+     },
+     {
+      "instruction": "Choose the correct answer. — اختر الإجابة الصحيحة",
+      "items": [
+       {
+        "id": "12",
+        "lb": 12,
+        "text": "The concert was on ____.",
+        "pg": 2,
+        "type": "mcq",
+        "hint": "ابحث عن يوم الحفل بعد On.",
+        "options": [
+         {
+          "k": "A",
+          "t": "Sunday"
+         },
+         {
+          "k": "B",
+          "t": "Thursday"
+         },
+         {
+          "k": "C",
+          "t": "Monday"
+         }
+        ],
+        "k": {
+         "a": "B",
+         "ex": "ابحث عن يوم الحفل بعد On. — Thursday"
+        }
+       },
+       {
+        "id": "13",
+        "lb": 13,
+        "text": "His sister played with a ____.",
+        "pg": 2,
+        "type": "mcq",
+        "hint": "ما الآلة الصغيرة التي لعبت بها أخته؟",
+        "options": [
+         {
+          "k": "A",
+          "t": "drum"
+         },
+         {
+          "k": "B",
+          "t": "ball"
+         },
+         {
+          "k": "C",
+          "t": "doll"
+         }
+        ],
+        "k": {
+         "a": "A",
+         "ex": "ما الآلة الصغيرة التي لعبت بها أخته؟ — drum"
+        }
+       },
+       {
+        "id": "14",
+        "lb": 14,
+        "text": "After the concert they ate ____.",
+        "pg": 2,
+        "type": "mcq",
+        "hint": "راجع الوجبة بعد الحفل.",
+        "options": [
+         {
+          "k": "A",
+          "t": "bread"
+         },
+         {
+          "k": "B",
+          "t": "rice"
+         },
+         {
+          "k": "C",
+          "t": "pizza"
+         }
+        ],
+        "k": {
+         "a": "C",
+         "ex": "راجع الوجبة بعد الحفل. — pizza"
+        }
+       }
+      ],
+      "label": "B"
+     },
+     {
+      "label": "C",
+      "instruction": "Answer the questions. — اختر الإجابة أو أرفق صورة الحل",
+      "items": [
+       {
+        "id": "15",
+        "lb": 15,
+        "text": "Who played with Fahad?",
+        "pg": 2,
+        "type": "mcq",
+        "hint": "ابحث عمن عزف مع فهد في الحفل.",
+        "options": [
+         {
+          "k": "A",
+          "t": "His family"
+         },
+         {
+          "k": "B",
+          "t": "His friends"
+         },
+         {
+          "k": "C",
+          "t": "His sister"
+         }
+        ],
+        "k": {
+         "a": "B",
+         "ex": "Fahad played with his friends. — عزف فهد مع أصدقائه، فالإجابة His friends."
+        },
+        "original": {
+         "type": "text",
+         "text": "Who played with Fahad?",
+         "options": [
+          {
+           "k": "A",
+           "t": "His family"
+          },
+          {
+           "k": "B",
+           "t": "His friends"
+          },
+          {
+           "k": "C",
+           "t": "His sister"
+          }
+         ],
+         "k": {
+          "a": "B"
+         }
+        }
+       },
+       {
+        "id": "16",
+        "lb": 16,
+        "text": "What fruit did they eat?",
+        "pg": 2,
+        "type": "mcq",
+        "hint": "ابحث عن نوع الفاكهة في آخر جملة من النص.",
+        "options": [
+         {
+          "k": "A",
+          "t": "Apples"
+         },
+         {
+          "k": "B",
+          "t": "Bananas"
+         },
+         {
+          "k": "C",
+          "t": "Strawberries"
+         }
+        ],
+        "k": {
+         "a": "C",
+         "ex": "They ate pizza and strawberries. — الفاكهة المذكورة هي الفراولة (Strawberries)."
+        },
+        "original": {
+         "type": "text",
+         "text": "What fruit did they eat?",
+         "options": [
+          {
+           "k": "A",
+           "t": "Apples"
+          },
+          {
+           "k": "B",
+           "t": "Bananas"
+          },
+          {
+           "k": "C",
+           "t": "Strawberries"
+          }
+         ],
+         "k": {
+          "a": "C"
+         }
+        }
+       }
+      ]
+     }
+    ],
+    "passage": {
+     "title": "Text 2",
+     "paras": [
+      "Fahad loves music. He has played the oud for three years. On Thursday, there was a concert at his school. Fahad played with his friends, and his family came to watch. His little sister played with a small drum. After the concert, they ate pizza and strawberries."
      ]
     }
-   ]
-  }
- ]
-}
+   }
+  ],
+  "note": "استُكمل النموذج من الصورة المرسلة: ١٦ سؤالًا على النصين، ومنها السؤالان الأخيران في القطعة الثانية."
+ },
+ {
+  "id": "07",
+  "title": "تعبير مرسل من المدرسة – الحيوان المفضل",
+  "official": false,
+  "note": "تعبير مرسل من المدرسة للمراجعة، ٣٠ كلمة على الأقل. يتوفر نموذج مختصر (31 كلمة) والنموذج الأساسي (٤٣ كلمة)، مع شرح وحفظ وكتابة من الذاكرة.",
+  "sections": [
+   {
+    "title": "Writing – My Favorite Animal",
+    "parts": [
+     {
+      "instruction": "اكتب فقرة بالإنجليزية من ٣٠ كلمة على الأقل، وأجب عن الأسئلة الأربعة. يمكنك الكتابة هنا أو رفع صورة حلّك بخط اليد. التقييم يدوي.",
+      "items": [
+       {
+        "id": "1",
+        "lb": 1,
+        "type": "text",
+        "pg": "تعبير مستقل",
+        "src": "المصدر: سؤال التعبير المرسل من المدرسة (الصورة المرفقة بلا رقم صفحة).",
+        "studyGuide": {
+         "question": "اكتب باللغة الإنجليزية فقرة عن حيوانك المفضل من ٣٠ كلمة على الأقل. تكلم عن اسمه، أين يعيش، ماذا يأكل، ولماذا تحبه.",
+         "steps": [
+          "١. اذكر اسم الحيوان المفضل.",
+          "٢. وضّح مكان عيشه.",
+          "٣. اذكر الطعام الذي يأكله.",
+          "٤. اذكر سبب حبك له، ثم أضف جملة ختامية."
+         ],
+         "sentences": [
+          [
+           "My favorite animal is the cat.",
+           "حيواني المفضل هو القط."
+          ],
+          [
+           "Cats live in homes with people as pets.",
+           "تعيش القطط في البيوت مع الناس كحيوانات أليفة."
+          ],
+          [
+           "They like to eat meat, fish, and special cat food.",
+           "تحب أكل اللحم والسمك وطعام القطط الخاص."
+          ],
+          [
+           "I like cats because they are very cute, clean, and playful.",
+           "أحب القطط لأنها لطيفة جدًا ونظيفة ومرحة."
+          ],
+          [
+           "I enjoy spending time with them every day.",
+           "أستمتع بقضاء الوقت معها كل يوم."
+          ]
+         ],
+         "vocab": [
+          [
+           "favorite",
+           "مفضل"
+          ],
+          [
+           "pets",
+           "حيوانات أليفة"
+          ],
+          [
+           "meat",
+           "لحم"
+          ],
+          [
+           "fish",
+           "سمك"
+          ],
+          [
+           "cute",
+           "لطيف"
+          ],
+          [
+           "clean",
+           "نظيف"
+          ],
+          [
+           "playful",
+           "مرح"
+          ],
+          [
+           "enjoy",
+           "أستمتع"
+          ]
+         ],
+         "memorize": "اقرأ كل جملة مع معناها، ثم غطِّ النص الإنجليزي وحاول قولها من الذاكرة. بعد حفظ الجمل الخمس، ارجع إلى الحل واكتب الفقرة كاملة دون النظر. راجع الحروف الكبيرة والنقاط وعدد الكلمات.",
+         "short": {
+          "words": 31,
+          "sentences": [
+           [
+            "My favorite animal is the cat.",
+            "حيواني المفضل هو القط."
+           ],
+           [
+            "Cats live in homes.",
+            "تعيش القطط في البيوت."
+           ],
+           [
+            "They like to eat meat, fish, and special cat food.",
+            "تحب أكل اللحم والسمك وطعام القطط الخاص."
+           ],
+           [
+            "I like cats because they are so cute, funny, and clean.",
+            "أحب القطط لأنها لطيفة جدًا ومضحكة ونظيفة."
+           ]
+          ]
+         }
+        },
+        "text": "Write at least 30 words about your favorite animal: What is it? Where does it live? What does it eat? Why do you like it?",
+        "hint": "رتّب الفقرة: My favorite animal is ... / It lives ... / It eats ... / I like it because ... . أضف جملة ختامية واستخدم الحروف الكبيرة والنقاط.",
+        "k": {
+         "a": "My favorite animal is the cat. Cats live in homes with people as pets. They like to eat meat, fish, and special cat food. I like cats because they are very cute, clean, and playful. I enjoy spending time with them every day.",
+         "note": "عدد كلمات النموذج المرفق: 43 كلمة. يمكنك اختيار حيوان آخر ما دامت الفقرة تجيب عن الأسئلة الأربعة. توزيع الدرجات حسب الصورة: الأفكار ٢، المفردات والقواعد ٢، آليات الكتابة (الحروف الكبيرة والترقيم) ١، الإملاء ٢، المجموع ٧ درجات. تُقيّم الفقرة يدويًا وفق هذه المعايير، ولا تُعتمد مطابقتها الحرفية للنموذج.",
+         "ex": "تأكد من أربعة عناصر: اسم الحيوان، مكان عيشه، طعامه، وسبب حبك له. اكتب ٣٠ كلمة على الأقل في جمل صحيحة ومترابطة، مع الإملاء والحروف الكبيرة وعلامات الترقيم."
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
 ];

@@ -145,6 +145,7 @@ window.ExamWord={export:exportDoc};
   }
   function result(ex, att) {
     var us = units(ex), r = { tot: 0, ok: 0, bad: 0, pend: 0, byL: {}, g: {} };
+    if(ex.id==='05'&&Number(att.revision||0)<3&&!['15','16'].some(id=>Object.hasOwn(att.ans||{},id)||(att.photoIds||[]).includes(id)||hasPics(att,id))){us=us.filter(u=>!['15','16'].includes(u.item.id));r.legacyTeacher=true;}
     if(ex.id==='07'&&us.length===1&&isSchoolWriting(us[0].item)){r.school=schoolRubric(att,us[0].item);r.pend=r.school.state==='pending'?1:0;r.pct=r.school.score===null?null:Math.round(r.school.score/7*100);r.g[us[0].uid]=gradeUnit(us[0],att);return r;}
     us.forEach(function (u) {
       var g = gradeUnit(u, att); r.g[u.uid] = g;
@@ -318,7 +319,8 @@ window.ExamWord={export:exportDoc};
     var g=it.studyGuide;if(!g)return '';
     var h='<div class="card writing-guide" dir="rtl" style="margin:10px 0;background:#eef7ff"><h3 style="margin:0 0 7px">شرح المطلوب بالعربي</h3><p>'+esc(g.question)+'</p><ol style="padding-inline-start:22px">'+g.steps.map(x=>'<li>'+esc(x.replace(/^.[.]?\\s*/,'').replace(/^[.،]\\s*/,''))+'</li>').join('')+'</ol>';
     if(study){
-      h+='<h3>شرح النص جملة جملة</h3>'+g.sentences.map(function(x){return '<div style="padding:9px 0;border-top:1px solid #dce5ef"><p dir="ltr" lang="en" style="text-align:left;color:#174e83;font-weight:bold;margin:3px 0">'+esc(x[0])+'</p><p style="margin:3px 0">'+esc(x[1])+'</p></div>';}).join('');
+      if(g.short){h+='<h3>النموذج المختصر الأسهل للحفظ ('+ar(g.short.words)+' كلمة)</h3><p class="muted">بديل صحيح عن النموذج الأساسي. احفظ أيًّا منهما؛ المطلوب ٣٠ كلمة على الأقل.</p><p dir="ltr" lang="en" style="text-align:left;color:#174e83;font-weight:bold;background:white;padding:12px;border-radius:8px">'+esc(g.short.sentences.map(x=>x[0]).join(' '))+'</p>'+g.short.sentences.map(function(x){return '<div style="padding:7px 0;border-top:1px solid #dce5ef"><p dir="ltr" lang="en" style="text-align:left;color:#174e83;margin:3px 0">'+esc(x[0])+'</p><p style="margin:3px 0">'+esc(x[1])+'</p></div>';}).join('');}
+      h+='<h3>شرح النص الأساسي (٤٣ كلمة) جملة جملة</h3>'+g.sentences.map(function(x){return '<div style="padding:9px 0;border-top:1px solid #dce5ef"><p dir="ltr" lang="en" style="text-align:left;color:#174e83;font-weight:bold;margin:3px 0">'+esc(x[0])+'</p><p style="margin:3px 0">'+esc(x[1])+'</p></div>';}).join('');
       h+='<h3>كلمات تساعدك على الحفظ</h3><div style="display:flex;flex-wrap:wrap;gap:6px">'+g.vocab.map(function(x){return '<span style="background:white;border-radius:8px;padding:7px 10px"><b dir="ltr" lang="en">'+esc(x[0])+'</b> · '+esc(x[1])+'</span>';}).join('')+'</div><h3>طريقة الحفظ</h3><p>'+esc(g.memorize)+'</p><button class="btn" data-act="writingpractice">✏️ ارجع للتدريب على الكتابة</button>';
     }else h+='<p class="muted">اكتب الجمل الأربع على الأقل ثم جملة ختامية، ولا تقل عن ٣٠ كلمة.</p><button type="button" class="btn alt sm" data-act="writingstudy">📖 شرح النص جملة جملة للحفظ</button>';
     return h+'</div>';
@@ -551,12 +553,13 @@ window.ExamWord={export:exportDoc};
       '<div class="stats"><span class="stat">صحيحة: ' + ar(r.ok) + '</span><span class="stat">خاطئة: ' + ar(r.bad) + '</span>' + (r.pend ? '<span class="stat">بانتظار التقييم: ' + ar(r.pend) + '</span>' : '') + '</div>' +
       (r.pend ? '<div class="note">' + ar(r.pend) + ' بنداً كتابياً أو مصوراً ينتظر التقييم. النسبة مؤقتة حتى يقيّم الطالب أو المشرف هذه الإجابات، ولا تُصحّح الصور تلقائيًا.</div>' : '') + '</div>';
     
+    if(r.legacyTeacher)h+='<div class="note">هذه محاولة قديمة من ١٤ سؤالًا. أضيف السؤالان ١٥ و١٦ لاحقًا؛ أعد الحل للتدرب عليهما.</div>';
     if(!r.school)h += lessonsBlock(r.byL, true);
     h += '<h2>أسئلتك</h2><div class="tabs"><button data-act="rf" data-v="bad" aria-pressed="' + (S.rf === 'bad') + '">الأخطاء وما ينتظر التقييم</button><button data-act="rf" data-v="all" aria-pressed="' + (S.rf === 'all') + '">كل الأسئلة</button></div>';
     var n = 0, shownP = [];
     itemsOf(ex).forEach(function (it) {
       var gs = units(ex).filter(function (u) { return u.item === it; }).map(function (u) { return r.g[u.uid]; });
-      var show = r.school || S.rf === 'all' || gs.indexOf(0) >= 0 || gs.indexOf(null) >= 0;
+      var show = !((r.legacyTeacher)&&['15','16'].includes(it.id))&&(r.school || S.rf === 'all' || gs.indexOf(0) >= 0 || gs.indexOf(null) >= 0);
       if (show) { n++; var sc = secOf(ex, it); if (sc && sc.passage && shownP.indexOf(sc) < 0) { shownP.push(sc); h += passageHtml(sc, false); } h += reviewItem(ex, it, att, r); }
     });
     if (!n) h += '<div class="card empty">ما شاء الله! لا توجد أخطاء في هذا النموذج.</div>';
@@ -688,7 +691,7 @@ window.ExamWord={export:exportDoc};
       return;
     }
     var old = attFor(c.name, c.id); if (old) ATT.splice(ATT.indexOf(old), 1);
-    ATT.push({ name: c.name, exam: c.id, ts: new Date().toISOString(), revision: 2, ans: c.ans, pics: c.pics || {}, photoIds:Object.keys(c.pics||{}).filter(function(id){return c.pics[id].length;}), hint: c.hint || {}, cut: c.cut || {}, explained: c.explained || {}, self: {}, man: {} });
+    ATT.push({ name: c.name, exam: c.id, ts: new Date().toISOString(), revision: 3, ans: c.ans, pics: c.pics || {}, photoIds:Object.keys(c.pics||{}).filter(function(id){return c.pics[id].length;}), hint: c.hint || {}, cut: c.cut || {}, explained: c.explained || {}, self: {}, man: {} });
     removeDraft(c);S.cur = null; S.resId = c.id; S.view = KEYS_OK ? 'result' : 'sent'; S.rf = 'bad'; persist(); render(false);
   }
   function picList(att) { var o = []; Object.keys(att.pics || {}).forEach(function (id) { att.pics[id].forEach(function (d, i) { o.push({ name: 'سؤال-' + id + '-' + (i + 1) + '.jpg', id: id, data: d }); }); }); return o; }
