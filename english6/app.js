@@ -38,6 +38,7 @@ window.ExamWord={export:exportDoc};
   var LES = [{"id": "1", "ch": "أوراق المراجعة", "ln": "الأسئلة العامة", "a": 1, "b": 1}, {"id": "2", "ch": "أوراق المراجعة", "ln": "الفهم القرائي", "a": 2, "b": 2}, {"id": "3", "ch": "أوراق المراجعة", "ln": "القواعد", "a": 3, "b": 3}, {"id": "4", "ch": "أوراق المراجعة", "ln": "المفردات والتعبير والإملاء", "a": 4, "b": 4}];
   var OUT = { id: 'out', ch: 'خارج المقرر', ln: 'أسئلة لا يوجد لها مصدر في أوراق المراجعة', a: 0, b: 0, none: true };
   var NEWT = { id: 'new', ch: 'نص قرائي جديد', ln: 'نص جديد غير وارد في أوراق المراجعة (فهم قرائي)', a: 0, b: 0, none: true };
+  var WRITING = {id:'writing',ch:'تدريب التعبير',ln:'الحيوان المفضل – ورقة التعبير المرفقة',a:0,b:0,none:true};
   var NA = { id: 'na', ch: 'غير محدد', ln: 'صفحة المصدر غير محددة', a: 0, b: 0, none: true };
 
   /* ---------- أدوات ---------- */
@@ -71,6 +72,7 @@ window.ExamWord={export:exportDoc};
     var s = String(pg);
     if (/خارج/.test(s)) return 'out';
     if (/جديد/.test(s)) return 'new';
+    if (/تعبير مستقل/.test(s)) return 'writing';
     var m = s.replace(/[٠-٩]/g, function (d) { return String(DIG.indexOf(d)); }).match(/\d+/);
     return m ? +m[0] : null;
   }
@@ -78,12 +80,13 @@ window.ExamWord={export:exportDoc};
     var p = firstPage(pg);
     if (p === 'out') return OUT;
     if (p === 'new') return NEWT;
+    if (p === 'writing') return WRITING;
     if (p == null) return NA;
     for (var i = 0; i < LES.length; i++) if (p >= LES[i].a && p <= LES[i].b) return LES[i];
     return NA;
   }
-  function pgText(pg) { return pg == null ? '' : (/جديد/.test(String(pg)) ? 'نص جديد' : /خارج/.test(String(pg)) ? 'خارج المقرر' : 'ص ' + ar(String(pg).replace(/\s*[-–]\s*/g, '–'))); }
-  function lessonById(id) { for (var i = 0; i < LES.length; i++) if (LES[i].id === id) return LES[i]; return id === 'out' ? OUT : id === 'new' ? NEWT : NA; }
+  function pgText(pg) { return pg == null ? '' : (/تعبير مستقل/.test(String(pg)) ? 'صورة مرفقة (بلا رقم صفحة)' : /جديد/.test(String(pg)) ? 'نص جديد' : /خارج/.test(String(pg)) ? 'خارج المقرر' : 'ص ' + ar(String(pg).replace(/\s*[-–]\s*/g, '–'))); }
+  function lessonById(id) { for (var i = 0; i < LES.length; i++) if (LES[i].id === id) return LES[i]; return id === 'out' ? OUT : id === 'new' ? NEWT : id === 'writing' ? WRITING : NA; }
   function examById(id) { var L = EX.concat(VEX); for (var i = 0; i < L.length; i++) if (L[i].id === id) return L[i]; return null; }
   function exName(ex){return ar(+ex.id)+' · '+ex.title;}
   function exNum(ex) { return ar(parseInt(ex.id, 10)); }
@@ -310,7 +313,7 @@ window.ExamWord={export:exportDoc};
     } else if (it.type === 'fill') {
       h += '<input type="text" data-id="' + esc(it.id) + '" value="' + esc(v) + '" placeholder="اكتب إجابتك هنا" autocomplete="off">';
     } else if (it.type === 'text') {
-      h+='<textarea lang="en" dir="ltr" data-id="'+esc(it.id)+'" placeholder="My favorite …">'+esc(v)+'</textarea><div class="muted" id="wc">عدد الكلمات '+ar((v.match(/[a-z]+/gi)||[]).length)+' من ٣٠</div>';
+      h+='<textarea lang="en" dir="ltr" data-id="'+esc(it.id)+'" placeholder="My favorite …">'+esc(v)+'</textarea><div class="muted" id="wc-'+esc(it.id)+'" role="status" aria-live="polite">'+wordCountLabel(v)+'</div>';
     } else if (it.type === 'cells') {
       h += '<table class="t"><tr>' + it.labels.map(function (l) { return '<th>' + esc(l) + '</th>'; }).join('') + '</tr><tr>' +
         it.labels.map(function (l, i) { return '<td><input type="text" data-id="' + esc(it.id + '.' + i) + '" value="' + esc(ans[it.id + '.' + i] || '') + '" autocomplete="off"></td>'; }).join('') + '</tr></table>';
@@ -327,6 +330,8 @@ window.ExamWord={export:exportDoc};
   }
   /* ---------- وسائل المساعدة: تلميح، حذف خيار، سبورة ---------- */
   function hintText(it){return it.hint;}
+  function writingWords(v){return (String(v||'').match(/[a-z]+(?:['’-][a-z]+)*/gi)||[]).length;}
+  function wordCountLabel(v){return 'عدد الكلمات: '+ar(writingWords(v))+' · المطلوب ٣٠ كلمة على الأقل'+(writingWords(v)>=30?' ✓':'');}
 
 
 
@@ -422,6 +427,7 @@ window.ExamWord={export:exportDoc};
       if (att && att.man && att.man[it.id]) h += ' <button class="btn alt sm" data-act="man" data-u="' + esc(it.id) + '">إلغاء الاحتساب</button>';
     } else if (it.type === 'text') {
       if (att) h += '<div class="mine" style="background:var(--card);border-color:var(--line)">إجابتك: ' + (mine && mine !== PICMARK ? escBr(mine) : hasPics(att, it.id) ? '<span class="muted">الإجابة مصورة (تحتاج تقييمًا بشريًا)</span>' : '<span class="muted">لم تكتب شيئاً</span>') + '</div>';
+      if(att&&mine&&mine!==PICMARK&&!photoProvided(att,it.id))h+='<div class="muted">'+esc(wordCountLabel(mine))+'</div>';
       if (att && !hasPics(att,it.id) && (att.photoIds||[]).includes(it.id)) h += '<div class="note">أُرفقت صورة في الأصل؛ استورد ملف الإجابات والصور لمشاهدتها.</div>';
       if (att && hasPics(att, it.id)) h += '<div class="answer-photos">' + att.pics[it.id].map(function(d, i) { return '<figure><img src="' + d + '" alt="صورة الحل ' + (i+1) + '"><figcaption><a download="answer-' + esc(it.id) + '-' + (i+1) + '.jpg" href="' + d + '">تحميل الصورة ' + ar(i+1) + '</a></figcaption></figure>'; }).join('') + '</div>';
       h += k.atable ? '<div class="ans">الإجابة النموذجية:</div>' + tableTag(k.atable) : '<div class="ans">الإجابة النموذجية: ' + '<div lang="en" dir="ltr">'+escBr(k.a)+'</div></div>';
@@ -570,7 +576,7 @@ window.ExamWord={export:exportDoc};
     var h = '<h2>قسم الإجابات</h2><div class="muted">نماذج الإجابة مع الشرح وصفحة المصدر من أوراق المراجعة. الأفضل أن تحل النموذج أولاً قبل النظر في الإجابات.</div>';
     h += '<div class="tabs">' + EX.map(function (e) { return '<button data-act="aex" data-v="' + e.id + '" aria-pressed="' + (e.id === ex.id) + '">' + exName(e) + '</button>'; }).join('') + '</div>';
     h += '<div class="row" style="margin:6px 0"><label for="alf"><b>تصفية حسب الدرس:</b></label><select id="alf" style="max-width:420px"><option value="all">كل الدروس</option>' +
-      LES.map(function (l) { return '<option value="' + l.id + '"' + (S.alf === l.id ? ' selected' : '') + '>' + esc(l.ch.split(':')[0] + ' - ' + l.ln) + '</option>'; }).join('') + '<option value="out"' + (S.alf === 'out' ? ' selected' : '') + '>خارج المقرر</option></select></div>';
+      LES.concat([WRITING]).map(function (l) { return '<option value="' + l.id + '"' + (S.alf === l.id ? ' selected' : '') + '>' + esc(l.ch.split(':')[0] + ' - ' + l.ln) + '</option>'; }).join('') + '<option value="out"' + (S.alf === 'out' ? ' selected' : '') + '>خارج المقرر</option></select></div>';
     var n = 0;
     ex.sections.forEach(function (s) {
       var body = '';
@@ -786,7 +792,7 @@ window.ExamWord={export:exportDoc};
     });
   }
   function onInput(e) {
-    var el = e.target, id = el.dataset && el.dataset.id; if (!id) return; if(el.matches('textarea') && $('#wc'))$('#wc').textContent='عدد الكلمات '+ar((el.value.match(/[a-z]+/gi)||[]).length)+' من ٣٠';
+    var el = e.target, id = el.dataset && el.dataset.id; if (!id) return; if(el.matches('textarea') && $('#wc-'+id))$('#wc-'+id).textContent=wordCountLabel(el.value);
     if (S.cur && el.matches('input[type=text],textarea,select,input[type=radio]')) { S.cur.ans[id] = el.value; updateProg(); saveDraft(); snap(); }
   }
   document.addEventListener('input', onInput);
@@ -818,7 +824,7 @@ window.ExamWord={export:exportDoc};
   if (window.KEYS) mergeKeys(window.KEYS);;
 
   if(window.ExamBuilder)ExamBuilder.install({
-    subject:'eng6',name:'اللغة الإنجليزية الصف السادس',disabled:false,exams:()=>EX,allExams:()=>EX.concat(VEX),lessons:LES.concat([OUT,NEWT,NA]),prepare:async()=>{if(!KEYS_OK)throw Error('تعذر تحميل مفاتيح الإجابات. حدّث الصفحة.');},
+    subject:'eng6',name:'اللغة الإنجليزية الصف السادس',disabled:false,exams:()=>EX,allExams:()=>EX.concat(VEX),lessons:LES.concat([OUT,NEWT,WRITING,NA]),prepare:async()=>{if(!KEYS_OK)throw Error('تعذر تحميل مفاتيح الإجابات. حدّث الصفحة.');},
     attempts:()=>REV&&REV.att?ATT.concat([REV.att]):ATT,decode:decodeAtt,currentName:()=>S.tab==='report'?S.rn||S.name||'':S.tab==='supervisor'&&REV?.att?REV.att.name:S.name||'',units:units,grade:gradeUnit,format:escBr,img:imgTag,table:tableTag,matchChoices:matchChoices,hint:row=>hintText(row.it)
   });
   var hot = window.claude && window.claude.hot;

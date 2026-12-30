@@ -5252,4 +5252,37 @@ window.KEYS={};window.EXAMS=[
   }
  ]
 }
+,
+{
+ "id": "07",
+ "title": "تدريب التعبير – الحيوان المفضل",
+ "official": false,
+ "note": "سؤال التعبير من الصورة المرفقة للمراجعة؛ ٣٠ كلمة على الأقل. يمكنك حلّه أو مراجعة نموذج الإجابة.",
+ "sections": [
+  {
+   "title": "Writing – My Favorite Animal",
+   "parts": [
+    {
+     "instruction": "اكتب فقرة بالإنجليزية من ٣٠ كلمة على الأقل، وأجب عن الأسئلة الأربعة. يمكنك الكتابة هنا أو رفع صورة حلّك بخط اليد. التقييم يدوي.",
+     "items": [
+      {
+       "id": "1",
+       "lb": 1,
+       "type": "text",
+       "pg": "تعبير مستقل",
+       "src": "المصدر: صورة سؤال التعبير المرفقة (بلا رقم صفحة).",
+       "text": "Write at least 30 words about your favorite animal: What is it? Where does it live? What does it eat? Why do you like it?",
+       "hint": "رتّب الفقرة: My favorite animal is ... / It lives ... / It eats ... / I like it because ... . أضف جملة ختامية واستخدم الحروف الكبيرة والنقاط.",
+       "k": {
+        "a": "My favorite animal is the cat. Cats live in homes with people as pets. They like to eat meat, fish, and special cat food. I like cats because they are very cute, clean, and playful. I enjoy spending time with them every day.",
+        "note": "عدد كلمات النموذج المرفق: 43 كلمة. يمكنك اختيار حيوان آخر ما دامت الفقرة تجيب عن الأسئلة الأربعة. توزيع الدرجات حسب الصورة: الأفكار ٢، المفردات والقواعد ٢، آليات الكتابة (الحروف الكبيرة والترقيم) ١، الإملاء ٢، المجموع ٧ درجات. تُقيّم الفقرة يدويًا وفق هذه المعايير، ولا تُعتمد مطابقتها الحرفية للنموذج.",
+        "ex": "تأكد من أربعة عناصر: اسم الحيوان، مكان عيشه، طعامه، وسبب حبك له. اكتب ٣٠ كلمة على الأقل في جمل صحيحة ومترابطة، مع الإملاء والحروف الكبيرة وعلامات الترقيم."
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
 ];
