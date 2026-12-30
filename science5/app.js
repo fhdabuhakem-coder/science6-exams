@@ -74,7 +74,7 @@
   function pgText(pg) { return pg == null ? '' : (/خارج/.test(String(pg)) ? 'خارج المقرر' : 'ص ' + ar(String(pg).replace(/\s*[-–]\s*/g, '–'))); }
   function lessonById(id) { for (var i = 0; i < LES.length; i++) if (LES[i].id === id) return LES[i]; return id === 'out' ? OUT : NA; }
   function examById(id) { var L = EX.concat(VEX); for (var i = 0; i < L.length; i++) if (L[i].id === id) return L[i]; return null; }
-  function exName(ex) { return parseInt(ex.id, 10) > 13 ? ex.title : 'النموذج ' + ar(parseInt(ex.id, 10)); }
+  function exName(ex) { return /^14/.test(ex.id) ? ex.title : 'النموذج ' + ar(parseInt(ex.id, 10)); }
   function exNum(ex) { return ar(parseInt(ex.id, 10)); }
 
   /* ---------- وحدات التصحيح ---------- */
@@ -450,7 +450,7 @@
     }).join('') + '</div>';
     if (!S.link) h += '<h2 style="margin-top:22px">تحميل ملفات Word</h2><div class="card"><div class="muted">كل نموذج في ملفين: الأسئلة والإجابة. يمكن طباعتها أو فتحها في Word.</div><div class="grid" style="margin-top:8px">' + EX.map(function (ex) {
       var n = ('0' + parseInt(ex.id, 10)).slice(-2), nm = 'اختبار علوم الخامس ف1 - ' + exName(ex);
-      return '<div class="card exc"><div class="nm">' + exName(ex) + '</div><div class="row"><a class="btn sm" href="downloads/sci5-' + n + '-q.docx?v=clarified1" download="' + nm + ' - نموذج الأسئلة.docx">الأسئلة</a><a class="btn alt sm" href="downloads/sci5-' + n + '-a.docx?v=clarified1" download="' + nm + ' - نموذج الإجابة.docx">الإجابة</a></div></div>';
+      return '<div class="card exc"><div class="nm">' + exName(ex) + '</div><div class="row"><a class="btn sm" href="downloads/sci5-' + n + '-q.docx?v=sci16" download="' + nm + ' - نموذج الأسئلة.docx">الأسئلة</a><a class="btn alt sm" href="downloads/sci5-' + n + '-a.docx?v=sci16" download="' + nm + ' - نموذج الإجابة.docx">الإجابة</a></div></div>';
     }).join('') + '</div><div style="margin-top:10px"><button type="button" class="btn sm" data-act="allword">تحميل الكل (ملف مضغوط)</button><div id="wordzipstatus" role="status" style="margin-top:6px"></div></div></div>';
     return h + '<div class="card builder-entry"><h3>اختبارات ذكية</h3><div class="row"><button class="btn" data-exam-builder="builder">إنشاء اختبار مخصص</button><button class="btn alt" data-exam-builder="errors">اختبار من أخطاء الطالب</button></div></div>';
   }
@@ -664,9 +664,9 @@
     button.disabled = true; st.textContent = 'جارٍ تجهيز ملف Word المضغوط…';
     try {
       var parts = await Promise.all([1,2].map(async function(n) {
-        var r = await fetch('downloads/sci5-all-word-files.part'+n+'?v=clarified1');
+        var r = await fetch('downloads/sci5-all-word-files.part'+n+'?v=sci16');
         if (!r.ok) throw new Error('Download failed');
-        var b = await r.arrayBuffer(); if (b.byteLength !== 8960202) throw new Error('Incomplete file');
+        var b = await r.arrayBuffer(); if (b.byteLength !== (n === 1 ? 8996455 : 8996456)) throw new Error('Incomplete file');
         return b;
       }));
       if (bundleURL) URL.revokeObjectURL(bundleURL);
