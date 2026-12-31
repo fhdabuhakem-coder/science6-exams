@@ -62,7 +62,46 @@
   function pgText(pg) { return pg == null ? '' : (/خارج/.test(String(pg)) ? 'خارج المقرر' : 'ص ' + ar(String(pg).replace(/\s*[-–]\s*/g, '–'))); }
   function lessonById(id) { for (var i = 0; i < LES.length; i++) if (LES[i].id === id) return LES[i]; return id === 'out' ? OUT : NA; }
   function examById(id) { for (var i = 0; i < EX.length; i++) if (EX[i].id === id) return EX[i]; return null; }
-  function exNum(ex) { return ar(parseInt(ex.id, 10)); }
+  function examTitle(ex) { return ex.teacher ? ex.title : 'النموذج ' + ar(parseInt(ex.id, 10)); }
+  function imageFolder(ex,file) {
+    const source=ex.teacher && /^m([1-5])-/.exec(file);
+    return source?'0'+source[1]:ex.id;
+  }
+  // Reuse the five source papers without duplicating their questions in custom tests.
+  function teacherExam(){
+    // Source PDF page order, with one repeated additive identity question omitted.
+    const pages=[
+      ['01',3,4],['02',1,1],['02',2,2],['01',1,2],['05',1,7],
+      ['03',1,3],['04',1,1],['04',2,6],['03',1,1]
+    ];
+    const bank=[];
+    pages.forEach(([id,first,last],index)=>{
+      const page=index+1;
+      for(const item of itemsOf(examById(id))){
+        const [section,n]=item.id.split('-').map(Number);
+        if(section<first||section>last)continue;
+        if(page===4&&item.id==='1-6')continue;
+        if(page===6&&section===1&&n<8)continue;
+        if(page===9&&n>7)continue;
+        const it={...item,id:id+'-'+item.id,dup:null,sourcePage:page};
+        if(it.id==='05-7-1')it.text='حوّل الكسر إلى عدد كسري. '+it.text;
+        if(it.id==='05-7-2')it.text='حوّل العدد الكسري إلى كسر غير فعلي. '+it.text;
+        if(it.id==='05-5-1'||it.id==='05-5-2'||it.id==='05-5-3'||it.id==='05-5-4')it.text='قارن بين العددين. '+it.text;
+        bank.push(it);
+      }
+    });
+    for(let offset=0;offset<bank.length;offset+=20){
+      const sections=[],number=offset/20+1;
+      bank.slice(offset,offset+20).forEach((it,i)=>{
+        it.lb=String(i+1);
+        const title='صفحة '+ar(it.sourcePage)+' من أوراق المعلم';
+        if(!sections.length||sections.at(-1).title!==title)
+          sections.push({n:sections.length+1,title,parts:[{items:[]}]});
+        sections.at(-1).parts[0].items.push(it);
+      });
+      EX.push({id:String(5+number).padStart(2,'0'),title:'نموذج معلم ('+ar(number)+')',teacher:true,official:false,sections});
+    }
+  }
 
   /* ---------- وحدات التصحيح ---------- */
   function units(ex) {
@@ -173,13 +212,13 @@
     return v || '(بلا إجابة)';
   }
   function submitText(att, ex) {
-    var t = 'إجابات الطالب: ' + att.name + '\nالنموذج ' + exNum(ex) + ' - الرياضيات الخامس الابتدائي\n\n';
+    var t = 'إجابات الطالب: ' + att.name + '\n' + examTitle(ex) + ' - الرياضيات الخامس الابتدائي\n\n';
     itemsOf(ex).forEach(function (it) { it = attemptItem(it, att); t += idLabel(it.id) + ') ' + String(it.text || '').replace(/\s+/g, ' ').slice(0, 70) + '\n   إجابة الطالب: ' + ansText(it, att) + '\n'; });
     t += '\n--- رمز الإجابات (للمشرف: الصقه في قسم «المشرف» ليظهر التصحيح) ---\n' + encodeAtt(att) + '\n';
     return t;
   }
   function resultText(att, ex, r) {
-    var lv = level(r.pct), t = 'نتيجة الطالب: ' + att.name + ' - النموذج ' + exNum(ex) + '\nالنسبة: ' + ar(r.pct) + '٪ (' + lv.n + ') - صحيحة ' + ar(r.ok) + '، خاطئة ' + ar(r.bad) + '\n\nالأداء حسب الدروس:\n';
+    var lv = level(r.pct), t = 'نتيجة الطالب: ' + att.name + ' - ' + examTitle(ex) + '\nالنسبة: ' + ar(r.pct) + '٪ (' + lv.n + ') - صحيحة ' + ar(r.ok) + '، خاطئة ' + ar(r.bad) + '\n\nالأداء حسب الدروس:\n';
     Object.keys(r.byL).forEach(function (k) { var L = r.byL[k]; if (L.n) t += '- ' + (L.les.none ? L.les.ch : L.les.ch.split(':')[0] + ' · ' + L.les.ln) + ': ' + ar(Math.round(L.ok / L.n * 100)) + '٪\n'; });
     var g = guidance(r.byL); t += '\nتوجيه المراجعة (من الأضعف):\n';
     if (!g.length) t += '- لا توجد دروس تحتاج مراجعة عاجلة.\n';
@@ -195,7 +234,7 @@
   }
 
   /* ---------- الحالة ---------- */
-  var S = { tab: 'questions', name: '', cur: null, resId: null, rf: 'bad', aex: '01', alf: 'all', rn: '' };
+  var S = { tab: 'questions', name: '', cur: null, resId: null, rf: 'bad', aex: null, alf: 'all', rn: '' };
   var ATT = [];
   try { ATT = JSON.parse(localStorage.getItem(STORE) || '[]') || []; S.name = localStorage.getItem(STORE + '-name') || ''; } catch (e) { ATT = []; }
   function photoWarn(){if(!$('#warn'))document.body.insertAdjacentHTML('afterbegin','<div id="warn" class="note">لم يتمكن المتصفح من حفظ الصور. نزّل ملف الحل قبل إغلاق الصفحة.</div>')}
@@ -214,7 +253,7 @@
   function names() { var n = []; ATT.forEach(function (a) { if (n.indexOf(a.name) < 0) n.push(a.name); }); return n; }
 
   /* ---------- عرض السؤال ---------- */
-  function imgTag(ex, name) { return name ? '<img class="fig" alt="شكل السؤال" src="img/e' + esc(ex.id) + '/' + esc(name) + '">' : ''; }
+  function imgTag(ex, name) { return name ? '<img class="fig" alt="شكل السؤال" src="img/e' + imageFolder(ex,name) + '/' + esc(name) + '">' : ''; }
   function tableTag(t) {
     if (!t) return '';
     var hd = t.head ? '<tr>' + t.head.map(function (c) { return '<th>' + esc(c) + '</th>'; }).join('') + '</tr>' : '';
@@ -342,24 +381,25 @@
   function homeView() {
     var h = '<h2>قسم الأسئلة</h2><div class="card"><label for="nm"><b>اسم الطالب</b></label><input type="text" id="nm" value="' + esc(S.name) + '" placeholder="اكتب اسمك هنا" autocomplete="name"><div class="muted">يُحفظ الاسم والنتائج في هذا المتصفح فقط، ولا تُرسل إلى أي جهة.</div><div id="nmerr" class="note" hidden>اكتب اسم الطالب أولاً ثم اختر النموذج.</div></div>';
     h+='<div class="card"><label>بريد ولي الأمر أو المعلم (اختياري)<input type="email" dir="ltr" class="field" id="recipient" placeholder="name@example.com"></label><label>طريقة الحل<select class="field" id="mode"><option value="practice">تدريب مع المساعدات</option><option value="timed">اختبار بمؤقت دون مساعدات</option></select></label><label id="duration" hidden>المدة بالدقائق<select id="mins"><option>15</option><option selected>30</option><option>45</option><option>60</option><option>90</option></select></label>يُحفظ تقدمك تلقائيًا. للمتابعة اختر نفس الاسم والنموذج.</div>'+(examById(target)?'<a href="./">عرض جميع النماذج</a>':'');
-    h += '<div class="grid">' + (examById(target)?[examById(target)]:EX).map(function (ex) {
+    h += '<div class="grid">' + (examById(target)?[examById(target)]:EX.slice().sort((a,b)=>Number(!!b.teacher)-Number(!!a.teacher))).map(function (ex) {
       var us = units(ex).length, att = S.name ? attFor(S.name, ex.id) : null, rs = att && KEYS_OK ? result(ex, att) : null;
-      return '<div class="card exc"><div class="nm">النموذج ' + exNum(ex) + (ex.official ? '<span class="chip ok">مفتاح مرفق</span>' : '<span class="chip warn">إجابات مقترحة</span>') + '</div>' +
+      return '<div class="card exc"><div class="nm">' + examTitle(ex) + (ex.official ? '<span class="chip ok">مفتاح مرفق</span>' : '<span class="chip warn">إجابات مقترحة</span>') + '</div>' +
+        (ex.teacher?'<div class="muted">'+ar(itemsOf(ex).length)+' سؤالًا حسب ترتيب المرفق</div>':'') +
         '<div class="muted">' + ar(us) + ' بنداً للتصحيح</div>' +
         (att && !KEYS_OK ? '<div style="margin:6px 0"><span class="chip ok">تم الإنهاء</span></div>' : '') + (rs ? '<div style="margin:6px 0"><span class="chip ' + (rs.pct >= 80 ? 'ok' : rs.pct >= 50 ? 'warn' : 'bad') + '">آخر نتيجة ' + ar(rs.pct) + '٪</span></div>' : '<div style="height:12px"></div>') +
         '<div class="row"><button class="btn sm" data-act="start" data-ex="' + ex.id + '">' + (rs ? 'أعد الحل' : 'ابدأ الحل') + '</button>' +
         (att ? '<button class="btn alt sm" data-act="viewres" data-ex="' + ex.id + '">' + (KEYS_OK ? 'عرض النتيجة' : 'إرسال الإجابات') + '</button>' : '') + '</div>'+extra(ex)+'</div>';
     }).join('') + '</div>';
-    if (!examById(target)) h += '<h2 style="margin-top:22px">تحميل ملفات النماذج الأصلية (Word و PDF)</h2><div class="card"><div class="muted">كل نموذج في ملفين: الأسئلة والإجابة، بصيغة Word أو PDF.</div><div class="grid" style="margin-top:8px">' + EX.map(function (ex) {
-      var n = ex.id, nm = 'اختبار رياضيات الخامس ف1 - ' + ('النموذج '+exNum(ex));
-      return '<div class="card exc"><div class="nm">' + ('النموذج '+exNum(ex)) + '</div><div class="row"><a class="btn sm" href="downloads/m5-' + n + '-q.docx" download="' + nm + ' - نموذج الأسئلة.docx">أسئلة Word</a><a class="btn alt sm" href="downloads/m5-' + n + '-a.docx" download="' + nm + ' - نموذج الإجابة.docx">إجابة Word</a></div><div class="row" style="margin-top:6px"><a class="btn sm" href="downloads/m5-' + n + '-q.pdf" target="_blank" rel="noopener">أسئلة PDF</a><a class="btn alt sm" href="downloads/m5-' + n + '-a.pdf" target="_blank" rel="noopener">إجابة PDF</a></div></div>';
+    if (!examById(target)) h += '<h2 style="margin-top:22px">تحميل ملفات النماذج الأصلية (Word و PDF)</h2><div class="card"><div class="muted">كل نموذج في ملفين: الأسئلة والإجابة، بصيغة Word أو PDF.</div><div class="grid" style="margin-top:8px">' + EX.filter(e=>!e.teacher).map(function (ex) {
+      var n = ex.id, nm = 'اختبار رياضيات الخامس ف1 - ' + (examTitle(ex));
+      return '<div class="card exc"><div class="nm">' + (examTitle(ex)) + '</div><div class="row"><a class="btn sm" href="downloads/m5-' + n + '-q.docx" download="' + nm + ' - نموذج الأسئلة.docx">أسئلة Word</a><a class="btn alt sm" href="downloads/m5-' + n + '-a.docx" download="' + nm + ' - نموذج الإجابة.docx">إجابة Word</a></div><div class="row" style="margin-top:6px"><a class="btn sm" href="downloads/m5-' + n + '-q.pdf" target="_blank" rel="noopener">أسئلة PDF</a><a class="btn alt sm" href="downloads/m5-' + n + '-a.pdf" target="_blank" rel="noopener">إجابة PDF</a></div></div>';
     }).join('') + '</div><div class="row" style="margin-top:10px"><a class="btn sm" href="downloads/math5-all-word-files.zip" download="رياضيات الخامس - كل ملفات Word.zip">تحميل كل Word (مضغوط)</a><a class="btn sm" href="downloads/math5-all-pdf-files.zip" download="رياضيات الخامس - كل ملفات PDF.zip">تحميل كل PDF (مضغوط)</a></div></div>';
 
     return h + '<div class="card builder-entry"><h3>اختبارات ذكية</h3><div class="row"><button class="btn" data-exam-builder="builder">إنشاء اختبار مخصص</button><button class="btn alt" data-exam-builder="errors">اختبار من أخطاء الطالب</button></div></div>';
   }
   function examView() {
     var c = S.cur, ex = examById(c.id), tot = units(ex).length;
-    var h = '<div class="row" style="justify-content:space-between"><h2>النموذج ' + exNum(ex) + ' - ' + esc(S.name) + '</h2><button class="btn alt sm" data-act="home">رجوع للنماذج</button></div>';
+    var h = '<div class="row" style="justify-content:space-between"><h2>' + examTitle(ex) + ' - ' + esc(S.name) + '</h2><button class="btn alt sm" data-act="home">رجوع للنماذج</button></div>';
     h += '<div class="prog"><div class="row" style="justify-content:space-between"><span>أجبت عن <b id="pc">' + ar(answeredCount(ex, c.ans, c.pics)) + '</b> من ' + ar(tot) + '</span></div><div class="bar"><i id="pb" style="width:' + Math.round(answeredCount(ex, c.ans, c.pics) / tot * 100) + '%"></i></div></div>';
     h+=screen(ex,c);
     return h;
@@ -375,7 +415,7 @@
     var att = curAtt(), ex = att && examById(att.exam);
     if (!att) { S.view = null; return homeView(); }
     var r = result(ex, att), lv = level(r.pct);
-    var h = '<div class="row" style="justify-content:space-between"><h2>نتيجة ' + esc(att.name) + ' - النموذج ' + exNum(ex) + '</h2><button class="btn alt sm" data-act="home">' + (S.tab === 'supervisor' ? 'رمز آخر' : 'رجوع للنماذج') + '</button></div>';
+    var h = '<div class="row" style="justify-content:space-between"><h2>نتيجة ' + esc(att.name) + ' - ' + examTitle(ex) + '</h2><button class="btn alt sm" data-act="home">' + (S.tab === 'supervisor' ? 'رمز آخر' : 'رجوع للنماذج') + '</button></div>';
     h += '<div class="card hero"><div class="big">' + ar(r.pct) + '٪</div><div class="lvl" style="color:var(--' + (lv.c === 'h' ? 'ok' : lv.c === 'm' ? 'warn' : 'bad') + ')">' + lv.n + '</div><div>' + esc(lv.t) + '</div>' +
       '<div class="stats"><span class="stat">صحيحة: ' + ar(r.ok) + '</span><span class="stat">خاطئة: ' + ar(r.bad) + '</span>' + (r.pend ? '<span class="stat">بانتظار التقييم: ' + ar(r.pend) + '</span>' : '') + '</div>' +
       (r.pend ? '<div class="note">' + ar(r.pend) + ' بندًا كتابيًا أو مصورًا ينتظر التقييم اليدوي؛ النسبة مؤقتة.</div>' : '') + '</div>';
@@ -393,7 +433,7 @@
   }
   function sentView() {
     var att = attFor(S.name, S.resId), ex = examById(S.resId); if (!att) return homeView();
-    return '<div class="row" style="justify-content:space-between"><h2>تم حفظ إجاباتك - النموذج ' + exNum(ex) + '</h2><button class="btn alt sm" data-act="home">رجوع للنماذج</button></div>' +
+    return '<div class="row" style="justify-content:space-between"><h2>تم حفظ إجاباتك - ' + examTitle(ex) + '</h2><button class="btn alt sm" data-act="home">رجوع للنماذج</button></div>' +
       '<div class="card hero"><div class="lvl" style="color:var(--ok)">أحسنت يا ' + esc(att.name) + '!</div><div>أنهيت النموذج. التصحيح عند المشرف (ولي الأمر أو المعلم). أرسل إجاباتك إليه الآن.</div></div>' +
       sendPanel('submit') + '<div class="card"><button class="btn alt" data-act="package">تحميل ملف الإجابات والصور</button></div><div class="card"><h3>رمز الإجابات</h3><div class="muted">إن لم يصل البريد، انسخ هذا الرمز وأرسله بأي وسيلة، فهو كل ما يحتاجه المشرف للتصحيح.</div><textarea readonly id="codebox" dir="ltr" style="font-size:13px">' + esc(encodeAtt(att)) + '</textarea><div class="row" style="margin-top:6px"><button class="btn alt sm" data-act="copycode">نسخ الرمز</button></div><div id="cmsg" class="muted" role="status"></div></div>';
   }
@@ -426,9 +466,9 @@
   }
   function answersView() {
     if (!KEYS_OK) return '<div class="note">تعذر تحميل الإجابات. حدّث الصفحة.</div>';
-    var ex = examById(S.aex) || EX[0];
+    var ex = examById(S.aex) || examById(target) || EX[0];
     var h = '<h2>قسم الإجابات</h2><div class="muted">نماذج الإجابة مع الشرح وصفحة المصدر من الكتاب. الأفضل أن تحل النموذج أولاً قبل النظر في الإجابات.</div>';
-    h += '<div class="tabs">' + EX.map(function (e) { return '<button data-act="aex" data-v="' + e.id + '" aria-pressed="' + (e.id === ex.id) + '">النموذج ' + exNum(e) + '</button>'; }).join('') + '</div>';
+    h += '<div class="tabs">' + EX.map(function (e) { return '<button data-act="aex" data-v="' + e.id + '" aria-pressed="' + (e.id === ex.id) + '">' + examTitle(e) + '</button>'; }).join('') + '</div>';
     h += '<div class="row" style="margin:6px 0"><label for="alf"><b>تصفية حسب الدرس:</b></label><select id="alf" style="max-width:420px"><option value="all">كل الدروس</option>' +
       LES.map(function (l) { return '<option value="' + l.id + '"' + (S.alf === l.id ? ' selected' : '') + '>' + esc(l.ch.split(':')[0] + ' - ' + l.ln) + '</option>'; }).join('') + '<option value="out"' + (S.alf === 'out' ? ' selected' : '') + '>خارج المقرر</option></select></div>';
     var n = 0;
@@ -460,7 +500,7 @@
   }
   function reportText(name, d) {
     var t = 'تقرير الطالب: ' + name + '\nعدد النماذج المحلولة: ' + ar(d.rows.length) + ' | النسبة العامة: ' + ar(d.pct) + '٪ (' + level(d.pct).n + ')\n\nالنماذج:\n';
-    d.rows.forEach(function (x) { t += '- النموذج ' + exNum(x.ex) + ': ' + ar(x.r.pct) + '٪\n'; });
+    d.rows.forEach(function (x) { t += '- ' + examTitle(x.ex) + ': ' + ar(x.r.pct) + '٪\n'; });
     t += '\nالدروس التي تحتاج مراجعة (من الأضعف):\n';
     var g = guidance(d.byL);
     if (!g.length) t += '- لا يوجد\n';
@@ -476,7 +516,7 @@
     h += '<div class="card"><label for="rn"><b>الطالب</b></label><select id="rn">' + ns.map(function (n) { return '<option' + (n === S.rn ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select></div>';
     h += '<div class="card hero"><div class="muted">النسبة العامة في ' + ar(d.rows.length) + ' من ' + ar(EX.length) + ' نماذج</div><div class="big">' + ar(d.pct) + '٪</div><div class="lvl">' + lv.n + '</div><div>' + esc(lv.t) + '</div></div>';
     h += '<div class="card"><h3>النماذج المحلولة</h3>' + d.rows.map(function (x) {
-      return '<div class="lrow"><div class="nm">النموذج ' + exNum(x.ex) + '</div><div class="bar"><i class="' + barCls(x.r.pct) + '" style="width:' + x.r.pct + '%"></i></div><b>' + ar(x.r.pct) + '٪</b></div>';
+      return '<div class="lrow"><div class="nm">' + examTitle(x.ex) + '</div><div class="bar"><i class="' + barCls(x.r.pct) + '" style="width:' + x.r.pct + '%"></i></div><b>' + ar(x.r.pct) + '٪</b></div>';
     }).join('') + '</div>';
     h += lessonsBlock(d.byL, true);
     h += '<div class="row" style="margin-top:12px"><button class="btn alt" data-act="copy">نسخ التقرير</button><button class="btn alt" data-act="clear">حذف نتائج هذا الطالب</button></div><div id="rmsg" class="muted" role="status"></div>';
@@ -521,7 +561,7 @@
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(to)) { st.innerHTML = '<div class="note">اكتب بريداً إلكترونياً صحيحاً.</div>'; return; }
     var att = kind === 'submit' ? attFor(S.name, S.resId) : curAtt(), ex = examById(att.exam);
     var text = kind === 'submit' ? submitText(att, ex) : resultText(att, ex, result(ex, att));
-    var subject = (kind === 'submit' ? 'إجابات الطالب ' : 'نتيجة الطالب ') + att.name + ' - النموذج ' + exNum(ex);
+    var subject = (kind === 'submit' ? 'إجابات الطالب ' : 'نتيجة الطالب ') + att.name + ' - ' + examTitle(ex);
     function fallback(msg) {
       st.innerHTML = '<div class="note">للصور: نزّل ملف الإجابات والصور وأرفقه يدويًا بالبريد.</div><button class="btn alt sm" data-act="package">تحميل ملف الإجابات والصور</button>'+ '<div class="note">' + msg + '</div><textarea readonly id="mtext" style="font-size:14px;min-height:140px">' + esc(text) + '</textarea><div class="row" style="margin-top:6px"><button class="btn alt sm" data-act="copymail">نسخ الرسالة</button><a class="btn alt sm" style="text-decoration:none;display:inline-flex;align-items:center" href="mailto:' + encodeURIComponent(to).replace('%40', '@') + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(text) + '">فتح تطبيق البريد</a></div><div class="muted">المرسل إليه: <span dir="ltr">' + esc(to) + '</span></div>';
     }
@@ -669,7 +709,7 @@ document.addEventListener('touchstart',e=>{touch=e.touches.length===1&&e.target.
 document.addEventListener('touchend',e=>{if(!S.cur||!touch||$('#pop')||S.tab!=='questions')return;let t=e.changedTouches[0],dx=t.clientX-touch.clientX;if(Math.abs(dx)>85&&Math.abs(t.clientY-touch.clientY)<40)move(S.cur.pos+(dx>0?1:-1));touch=null},{passive:true});
 let current;
 function files(ex){
- current=ex;let d=pop('<h2>رياضيات • النموذج '+exNum(ex)+'</h2><label>رابط النموذج<input id="direct-link" type="text" dir="ltr" readonly value="'+esc(link(ex.id))+'"></label><div class="line">'+btn('copylink','نسخ الرابط')+(navigator.share?btn('share','مشاركة الرابط'):'<a href="https://wa.me/?text='+encodeURIComponent(link(ex.id))+'">مشاركة عبر واتساب</a>')+'</div><select id="edition" class="field"><option value="student">الطالب • أسئلة فقط</option><option value="teacher">المعلم • أسئلة وحلول</option><option value="review">المراجعة بالشرح</option><option value="key">الإجابات المختصرة</option></select><div class="line">'+btn('print','طباعة أو حفظ PDF')+btn('word','تنزيل Word')+'</div><small>لحفظ PDF اختر الحفظ من قائمة الطباعة.</small><div id="state" role="status"></div>');
+ current=ex;let d=pop('<h2>رياضيات • ' + examTitle(ex)+'</h2><label>رابط النموذج<input id="direct-link" type="text" dir="ltr" readonly value="'+esc(link(ex.id))+'"></label><div class="line">'+btn('copylink','نسخ الرابط')+(navigator.share?btn('share','مشاركة الرابط'):'<a href="https://wa.me/?text='+encodeURIComponent(link(ex.id))+'">مشاركة عبر واتساب</a>')+'</div><select id="edition" class="field"><option value="student">الطالب • أسئلة فقط</option><option value="teacher">المعلم • أسئلة وحلول</option><option value="review">المراجعة بالشرح</option><option value="key">الإجابات المختصرة</option></select><div class="line">'+btn('print','طباعة أو حفظ PDF')+btn('word','تنزيل Word')+'</div><small>لحفظ PDF اختر الحفظ من قائمة الطباعة.</small><div id="state" role="status"></div>');
 }
 function rows(ex,mode){
  return itemsOf(ex).map((i,j)=>{
@@ -678,7 +718,7 @@ function rows(ex,mode){
  })
 }
 async function output(type){
- let ex=current,mode=$('#edition').value,all=rows(ex,mode),title='رياضيات الصف الخامس • النموذج '+exNum(ex),sub='الفصل الدراسي الأول ١٤٤٨هـ • إعداد وتجميع الطالب مازن عبدالله أحمد الوشيل',name='الاسم ..................................   الدرجة ............   التاريخ ............',st=$('#state');st.textContent='جارٍ التجهيز…';
+ let ex=current,mode=$('#edition').value,all=rows(ex,mode),title='رياضيات الصف الخامس • ' + examTitle(ex),sub='الفصل الدراسي الأول ١٤٤٨هـ • إعداد وتجميع الطالب مازن عبدالله أحمد الوشيل',name='الاسم ..................................   الدرجة ............   التاريخ ............',st=$('#state');st.textContent='جارٍ التجهيز…';
  try{
  if(type==='word'){await word(ex,mode,all,title,sub,name);st.textContent='تم تجهيز الملف';return}
  let p=document.createElement('section');p.id='paper';p.innerHTML='<b>'+title+'</b><br>'+sub+'<br>'+name+'<h2>'+$('#edition').selectedOptions[0].text+'</h2>'+all.map(({i,j,answer,opts})=>'<article>'+(mode==='key'?'':head(ex,{...i,lb:j+1})+opts.map(o=>'<div>'+esc(o)+'</div>').join(''))+(mode==='student'?'':'<div>الإجابة '+esc(answer)+'</div>')+(mode==='review'?escBr(i.k.ex):'')+'</article>').join('');
@@ -708,11 +748,11 @@ async function word(ex,mode,all,title,sub,name){
  for(let {i,j,opts,answer} of all){
  if(mode!=='key'){
  if(i.sectionTitle)para(i.sectionTitle,true);para(ar(j+1)+' • '+i.text,true);
- for(let f of new Set([i.group,i.image]))if(f)await pic('img/e'+ex.id+'/'+f,510);
+ for(let f of new Set([i.group,i.image]))if(f)await pic('img/e'+imageFolder(ex,f)+'/'+f,510);
  if(i.table){doc+='<w:tbl><w:tblPr><w:bidiVisual/><w:tblBorders>'+['top','bottom','left','right','insideH','insideV'].map(z=>'<w:'+z+' w:val="single" w:sz="6"/>').join('')+'</w:tblBorders></w:tblPr><w:tblGrid>'+i.table.rows[0].map(()=>'<w:gridCol w:w="'+Math.floor(9300/i.table.rows[0].length)+'"/>').join('')+'</w:tblGrid>';for(let row of [i.table.head,...i.table.rows].filter(Boolean)){doc+='<w:tr>';for(let v of row){doc+='<w:tc>';para(String(v));doc+='</w:tc>'}doc+='</w:tr>'}doc+='</w:tbl>'}
  if(i.text2)para(i.text2,true);for(let o of opts)para(o)
  }
- if(mode!=='student')para('الإجابة '+answer);if(mode==='review'){para(i.k.ex);if(i.k.img)await pic('img/e'+ex.id+'/'+i.k.img,510)}
+ if(mode!=='student')para('الإجابة '+answer);if(mode==='review'){para(i.k.ex);if(i.k.img)await pic('img/e'+imageFolder(ex,i.k.img)+'/'+i.k.img,510)}
  }
  add('[Content_Types].xml','<Types xmlns="'+ns+'package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="xml" ContentType="application/xml"/>'+['document','styles'].map(z=>'<Override PartName="/word/'+z+'.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.'+(z==='document'?'document.main':z)+'+xml"/>').join('')+'</Types>');
  add('_rels/.rels','<Relationships xmlns="'+rels+'"><Relationship Id="r1" Type="'+rel+'/officeDocument" Target="word/document.xml"/></Relationships>');
@@ -722,10 +762,10 @@ async function word(ex,mode,all,title,sub,name){
  let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([zipSync(files)],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}));a.download='math-'+ex.id+'-'+mode+'.docx';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
 }
 
-  if(window.KEYS){mergeKeys(window.KEYS);initMobile()};
+  if(window.KEYS){mergeKeys(window.KEYS);teacherExam();initMobile()};
 
   if(window.ExamBuilder)ExamBuilder.install({
-    subject:'math5',name:'رياضيات الصف الخامس',disabled:false,exams:()=>EX,allExams:()=>EX,lessons:LES.concat([OUT,NA]),prepare:async()=>{if(!KEYS_OK)throw Error('تعذر تحميل مفاتيح الإجابات. حدّث الصفحة.');},
+    subject:'math5',name:'رياضيات الصف الخامس',disabled:false,exams:()=>EX.filter(e=>!e.teacher),allExams:()=>EX,lessons:LES.concat([OUT,NA]),prepare:async()=>{if(!KEYS_OK)throw Error('تعذر تحميل مفاتيح الإجابات. حدّث الصفحة.');},
     attempts:()=>REV&&REV.att?ATT.concat([REV.att]):ATT,decode:decodeAtt,currentName:()=>S.tab==='report'?S.rn||S.name||'':S.tab==='supervisor'&&REV?.att?REV.att.name:S.name||'',units:units,grade:gradeUnit,format:escBr,img:imgTag,table:tableTag,matchChoices:matchChoices,hint:row=>hint(row.it)
   });
   var hot = window.claude && window.claude.hot;
