@@ -40,3 +40,5 @@
 @media print{.qink-float,.qink-page-layer,.qink-work{display:none!important}}
 .qink-free-active .q:has(.qink-active) .qink-toolbar{position:relative;top:auto;box-shadow:none}
 .qink-free-host{padding-bottom:68px}
+
+.qink-float select{width:auto;min-width:82px;max-width:120px;flex:0 1 auto}.qink-float-panel{max-height:45dvh;overflow:auto}

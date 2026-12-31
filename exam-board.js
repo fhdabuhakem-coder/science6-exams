@@ -266,7 +266,7 @@
     var scale = 1;
     function layout() {
       var cw = wrap.clientWidth - 2; if (cw < 50) return; var dpr = Math.min(2, window.devicePixelRatio || 1), cssW = cw * S.zoom, cssH = cssW * S.H / W;
-      var px = cssW * dpr, py = cssH * dpr, cap = 24e6; if (px * py > cap) { var f = Math.sqrt(cap / (px * py)); px *= f; py *= f; }
+      var px = cssW * dpr, py = cssH * dpr, cap = 8e6; var limit = Math.min(1, 4096 / px, 4096 / py, Math.sqrt(cap / (px * py))); px *= limit; py *= limit;
       canvas.style.width = cssW + 'px'; canvas.style.height = cssH + 'px'; canvas.width = Math.round(px); canvas.height = Math.round(py); scale = canvas.width / W;
       canvas.style.backgroundColor = S.page; var st = { grid: 40, small: 20, ruled: 64, dots: 40 }[S.bg] * cssW / W;
       var g = '#c9dbe2'; canvas.style.backgroundImage = S.bg === 'none' ? 'none' : S.bg === 'ruled' ? 'linear-gradient(' + g + ' 1px,transparent 1px)' : S.bg === 'dots' ? 'radial-gradient(#9db8c2 1.6px,transparent 1.8px)' : 'linear-gradient(' + g + ' 1px,transparent 1px),linear-gradient(90deg,' + g + ' 1px,transparent 1px)';
