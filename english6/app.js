@@ -340,7 +340,7 @@ window.ExamWord={export:exportDoc};
     } else if (it.type === 'fill') {
       h += '<input type="text" data-id="' + esc(it.id) + '" value="' + esc(v) + '" placeholder="اكتب إجابتك هنا" autocomplete="off">';
     } else if (it.type === 'text') {
-      h+='<textarea lang="en" dir="ltr" data-id="'+esc(it.id)+'" placeholder="My favorite …">'+esc(v)+'</textarea><div class="muted" id="wc-'+esc(it.id)+'" role="status" aria-live="polite">'+wordCountLabel(v)+'</div>';
+      h+='<textarea lang="en" dir="ltr" data-id="'+esc(it.id)+'" placeholder="'+(it.school?'Write here …':'My favorite …')+'">'+esc(v)+'</textarea><div class="muted" id="wc-'+esc(it.id)+'" role="status" aria-live="polite">'+wordCountLabel(v,it)+'</div>';
     } else if (it.type === 'cells') {
       h += '<table class="t"><tr>' + it.labels.map(function (l) { return '<th>' + esc(l) + '</th>'; }).join('') + '</tr><tr>' +
         it.labels.map(function (l, i) { return '<td><input type="text" data-id="' + esc(it.id + '.' + i) + '" value="' + esc(ans[it.id + '.' + i] || '') + '" autocomplete="off"></td>'; }).join('') + '</tr></table>';
@@ -358,7 +358,7 @@ window.ExamWord={export:exportDoc};
   /* ---------- وسائل المساعدة: تلميح، حذف خيار، سبورة ---------- */
   function hintText(it){return it.hint;}
   function writingWords(v){return (String(v||'').match(/[a-z]+(?:['’-][a-z]+)*/gi)||[]).length;}
-  function wordCountLabel(v){return 'عدد الكلمات: '+ar(writingWords(v))+' · المطلوب ٣٠ كلمة على الأقل'+(writingWords(v)>=30?' ✓':'');}
+  function wordCountLabel(v,it){if(it&&it.school)return 'عدد الكلمات: '+ar(writingWords(v))+' · المطلوب ٤–٥ جمل';return 'عدد الكلمات: '+ar(writingWords(v))+' · المطلوب ٣٠ كلمة على الأقل'+(writingWords(v)>=30?' ✓':'');}
 
 
 
@@ -416,6 +416,7 @@ window.ExamWord={export:exportDoc};
   }
   function srcLine(it, u) {
     var les = lessonOf(Array.isArray(it.pg) ? it.pg[0] : it.pg);
+    if (it.school) return '<div class="src">المصدر: نموذج من مدرسة - ' + esc(les.ln) + '</div>';
     var t = pgText(Array.isArray(it.pg) ? it.pg.join('، ') : it.pg);
     return '<div class="src">المصدر: ' + (t ? esc(t) + ' من ' : '') + (les.none ? esc(les.ch) : 'أوراق المراجعة - ' + esc(les.ln)) + '</div>';
   }
@@ -454,7 +455,7 @@ window.ExamWord={export:exportDoc};
       if (att && att.man && att.man[it.id]) h += ' <button class="btn alt sm" data-act="man" data-u="' + esc(it.id) + '">إلغاء الاحتساب</button>';
     } else if (it.type === 'text') {
       if (att) h += '<div class="mine" style="background:var(--card);border-color:var(--line)">إجابتك: ' + (mine && mine !== PICMARK ? escBr(mine) : hasPics(att, it.id) ? '<span class="muted">الإجابة مصورة (تحتاج تقييمًا بشريًا)</span>' : '<span class="muted">لم تكتب شيئاً</span>') + '</div>';
-      if(att&&mine&&mine!==PICMARK&&!photoProvided(att,it.id))h+='<div class="muted">'+esc(wordCountLabel(mine))+'</div>';
+      if(att&&mine&&mine!==PICMARK&&!photoProvided(att,it.id))h+='<div class="muted">'+esc(wordCountLabel(mine,it))+'</div>';
       if (att && !hasPics(att,it.id) && (att.photoIds||[]).includes(it.id)) h += '<div class="note">أُرفقت صورة في الأصل؛ استورد ملف الإجابات والصور لمشاهدتها.</div>';
       if (att && hasPics(att, it.id)) h += '<div class="answer-photos">' + att.pics[it.id].map(function(d, i) { return '<figure><img src="' + d + '" alt="صورة الحل ' + (i+1) + '"><figcaption><a download="answer-' + esc(it.id) + '-' + (i+1) + '.jpg" href="' + d + '">تحميل الصورة ' + ar(i+1) + '</a></figcaption></figure>'; }).join('') + '</div>';
       h += k.atable ? '<div class="ans">الإجابة النموذجية:</div>' + tableTag(k.atable) : '<div class="ans">الإجابة النموذجية: ' + '<div lang="en" dir="ltr">'+escBr(k.a)+'</div></div>';
@@ -823,7 +824,7 @@ window.ExamWord={export:exportDoc};
     });
   }
   function onInput(e) {
-    var el = e.target, id = el.dataset && el.dataset.id; if (!id) return; if(el.matches('textarea') && $('#wc-'+id))$('#wc-'+id).textContent=wordCountLabel(el.value);
+    var el = e.target, id = el.dataset && el.dataset.id; if (!id) return; if(el.matches('textarea') && $('#wc-'+id))$('#wc-'+id).textContent=wordCountLabel(el.value,S.cur&&itemsOf(examById(S.cur.id)).find(x=>x.id===id));
     if (S.cur && el.matches('input[type=text],textarea,select,input[type=radio]')) { S.cur.ans[id] = el.value; updateProg(); saveDraft(); snap(); }
   }
   document.addEventListener('input', onInput);

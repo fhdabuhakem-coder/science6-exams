@@ -66,7 +66,7 @@
   function pgText(pg) { return pg == null ? '' : (/جديد/.test(String(pg)) ? 'نص جديد' : /خارج/.test(String(pg)) ? 'خارج المقرر' : 'ص ' + ar(String(pg).replace(/\s*[-–]\s*/g, '–'))); }
   function lessonById(id) { for (var i = 0; i < LES.length; i++) if (LES[i].id === id) return LES[i]; return id === 'out' ? OUT : id === 'new' ? NEWT : NA; }
   function examById(id) { var L = EX.concat(VEX); for (var i = 0; i < L.length; i++) if (L[i].id === id) return L[i]; return null; }
-  function exName(ex) { return parseInt(ex.id, 10) > 13 ? ex.title : 'النموذج ' + ar(parseInt(ex.id, 10)); }
+  function exName(ex) { return parseInt(ex.id, 10) > 13 ? ex.title : 'النموذج ' + ar(parseInt(ex.id, 10)) + (ex.school?' - نموذج من مدرسة ('+ex.school+')':''); }
   function exNum(ex) { return ar(parseInt(ex.id, 10)); }
 
   /* ---------- وحدات التصحيح ---------- */
@@ -546,7 +546,7 @@
     if (!KEYS_OK) return '<div class="note">تعذر تحميل الإجابات. حدّث الصفحة.</div>';
     var ex = examById(S.aex) || EX[0];
     var h = '<h2>قسم الإجابات</h2><div class="muted">نماذج الإجابة مع الشرح وصفحة المصدر من الكتاب. الأفضل أن تحل النموذج أولاً قبل النظر في الإجابات.</div>';
-    h += '<div class="tabs">' + EX.map(function (e) { return '<button data-act="aex" data-v="' + e.id + '" aria-pressed="' + (e.id === ex.id) + '">النموذج ' + exNum(e) + '</button>'; }).join('') + '</div>';
+    h += '<div class="tabs">' + EX.map(function (e) { return '<button data-act="aex" data-v="' + e.id + '" aria-pressed="' + (e.id === ex.id) + '">النموذج ' + exNum(e) + (e.school ? ' - نموذج من مدرسة (' + e.school + ')' : '') + '</button>'; }).join('') + '</div>';
     h += '<div class="row" style="margin:6px 0"><label for="alf"><b>تصفية حسب الدرس:</b></label><select id="alf" style="max-width:420px"><option value="all">كل الدروس</option>' +
       LES.map(function (l) { return '<option value="' + l.id + '"' + (S.alf === l.id ? ' selected' : '') + '>' + esc(l.ch.split(':')[0] + ' - ' + l.ln) + '</option>'; }).join('') + '<option value="out"' + (S.alf === 'out' ? ' selected' : '') + '>خارج المقرر</option></select></div>';
     var n = 0;

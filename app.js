@@ -78,7 +78,7 @@
   function pgText(pg) { return pg == null ? '' : (/خارج/.test(String(pg)) ? 'خارج المقرر' : 'ص ' + ar(String(pg).replace(/\s*[-–]\s*/g, '–'))); }
   function lessonById(id) { for (var i = 0; i < LES.length; i++) if (LES[i].id === id) return LES[i]; return id === 'out' ? OUT : NA; }
   function examById(id) { for (var i = 0; i < EX.length; i++) if (EX[i].id === id) return EX[i]; return null; }
-  function exNum(ex) { return ar(parseInt(ex.id, 10)); }
+  function exNum(ex) { return ar(parseInt(ex.id, 10)) + (ex.school?' - نموذج من مدرسة ('+ex.school+')':''); }
 
   /* ---------- وحدات التصحيح ---------- */
   function units(ex) {
@@ -681,6 +681,7 @@
     if (d && d.S) { S = d.S; if (d.ATT) ATT = d.ATT; }
     if(!invited&&!S.cur)try{const dr=JSON.parse(localStorage.getItem(STORE+'-draft')||'null');if(dr&&examById(dr.id)&&(!params.get('model')||params.get('model')===dr.id)&&typeof dr.name==='string'&&dr.ans&&dr.aids){S.cur=dr;S.name=dr.name;}}catch(e){}
     var h = location.hash.replace('#', ''); if (['questions', 'answers', 'report', 'supervisor'].indexOf(h) >= 0) S.tab = h;
+    if(S.tab==='answers'&&examById(params.get('model')))S.aex=params.get('model');
     render(false);
   }
   const endpoint=CFG.EXAM_API, params=new URLSearchParams(location.search), test=params.get('test'), manual=params.has('practiceLink'), invited=!!test||manual;
@@ -710,6 +711,8 @@
     return r.json();
   }
   async function getAnswers(exam){
+    /* النماذج المحلية تحمل مفاتيحها داخل school-models.js */
+    const own=examById(exam);if(own&&own.local){KEYS_OK=true;return {items:Object.fromEntries(itemsOf(own).map(i=>[i.id,{k:i.k,pg:i.pg}]))};}
     if(!openScope){
       const args={scope:'all',salt:hex(crypto.getRandomValues(new Uint8Array(16))),proof:''};
       openScope=ask({...args,action:'create'}).then(r=>({...args,tag:r.tag})).catch(e=>{openScope=null;throw e});
