@@ -684,7 +684,7 @@
     if(a==='hint'){doHint(t.dataset.id);return;}
     if(a==='cut'){doCut(t.dataset.id);return;}
     if(a==='explain'){var c=S.cur,it=c&&itemById(examById(c.id),t.dataset.id);if(!it)return;var el=$('#explain-'+it.id);el.hidden=!el.hidden;c.explained=c.explained||{};c.explained[it.id]=1;el.textContent=Array.isArray(it.k.ex)?it.k.ex.join(' — '):(it.k.ex||'الإجابة النموذجية: '+it.k.a);saveDraft();return;}
-    if(a==='board'){var c=S.cur,it=c&&itemById(examById(c.id),t.dataset.id);if(c)ExamTools.board({key:STORE+'-board-'+c.name+'-'+c.id+'-'+t.dataset.id,title:it&&it.text});return;}
+    if(a==='board'){var c=S.cur,it=c&&itemById(examById(c.id),t.dataset.id);if(c)ExamInk.openBoard(t.dataset.id,{key:STORE+'-board-'+c.name+'-'+c.id+'-'+t.dataset.id,title:it&&it.text});return;}
     if(a==='package'){var at=curAtt();if(at)downloadPackage(at);return;}
     if (a === 'allword') { downloadAllWords(t); return; }
     if (a === 'start') {

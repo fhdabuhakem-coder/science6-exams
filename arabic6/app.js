@@ -342,7 +342,7 @@
     var seed = 0; (id + c.id).split('').forEach(function (ch) { seed += ch.charCodeAt(0); });
     list.push(wrong[(seed + list.length * 7) % wrong.length].k); applyCuts(id); saveDraft();
   }
-  function openBoard(id) { var c=S.cur; if(!c)return; var it=itemById(examById(c.id),id); ExamTools.board({key:STORE+"-board-"+c.name+"-"+c.id+"-"+id,title:it?it.text:""}); }
+  function openBoard(id) { var c=S.cur; if(!c)return; var it=itemById(examById(c.id),id); ExamInk.openBoard(id,{key:STORE+"-board-"+c.name+"-"+c.id+"-"+id,title:it?it.text:""}); }
   function hasPics(att, id) { return !!(att && att.pics && att.pics[id] && att.pics[id].length); }
   function picBlock(it) {
     if (it.type === 'mcq' || it.type === 'tf' || it.type === 'match') return '';

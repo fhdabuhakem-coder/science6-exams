@@ -1,4 +1,4 @@
-/* السبورة الذكية v3: أقلام، تسطير، خطوط عربية، رياضيات، أشكال، مساحة قابلة للتكبير. محلية بالكامل، بلا أي طلب خارجي. */
+/* السبورة الذكية v4: إرفاق الحل، أقلام، تسطير، خطوط عربية، رياضيات، أشكال، مساحة قابلة للتكبير. محلية بالكامل، بلا أي طلب خارجي. */
 (function () {
   'use strict';
   if (!window.ExamTools) window.ExamTools = {};
@@ -254,7 +254,7 @@
     }
     loadSaved();
     var ro = null;
-    d.innerHTML = '<header class="xb-h"><strong>السبورة</strong><span class="xb-hb"><button type="button" data-a="undo" title="تراجع">↶</button><button type="button" data-a="redo" title="إعادة">↷</button><button type="button" data-a="del" title="حذف المحدد">🗑</button><button type="button" data-a="dup" title="تكرار المحدد">⧉</button><button type="button" data-a="png" title="حفظ صورة السبورة">💾</button>' + (opts.onAnswer ? '<button type="button" data-a="answer" class="pri">إرفاق كحل</button>' : '') + '<button type="button" data-a="close">إغلاق ×</button></span></header>' +
+    d.innerHTML = '<header class="xb-h"><strong>السبورة</strong><span class="xb-hb"><button type="button" data-a="undo" title="تراجع">↶</button><button type="button" data-a="redo" title="إعادة">↷</button><button type="button" data-a="del" title="حذف المحدد">🗑</button><button type="button" data-a="dup" title="تكرار المحدد">⧉</button><button type="button" data-a="png" title="حفظ صورة السبورة">💾</button>' + (opts.onAnswer ? '<button type="button" data-a="answer" class="pri" aria-label="إرفاق الرسم بالسؤال">📎 ' + esc(opts.answerLabel || 'إرفاق الحل') + '</button>' : '') + '<button type="button" data-a="close">إغلاق ×</button></span></header>' +
       (opts.title ? '<div class="xb-prob">' + esc(opts.title) + '</div>' : '') +
       '<nav class="xb-tabs"><button data-tab="draw">✎ أقلام</button><button data-tab="math">∑ رياضيات</button><button data-tab="shape">△ أشكال</button><button data-tab="text">Aa نص</button><button data-tab="page">▦ المساحة</button><button data-a="collapse" class="xb-col">▲ إخفاء</button></nav>' +
       '<div class="xb-panel"></div><p class="xb-st" role="status"></p><div class="xb-wrap"><canvas aria-label="مساحة الرسم"></canvas></div>';
@@ -277,7 +277,7 @@
       var ids = Object.keys(sel); if (ids.length) { ctx.save(); ctx.setLineDash([8 * scale, 6 * scale]); ctx.strokeStyle = '#0a84ff'; ctx.lineWidth = 2 * scale; objs.forEach(function (o) { if (sel[o.id]) { var b = bbox(o); ctx.strokeRect((b.x - 6) * scale, (b.y - 6) * scale, (b.w + 12) * scale, (b.h + 12) * scale); } }); ctx.restore(); }
     }
     fontLoads.cb = function () { if (active === d) draw(); };
-    function pt(e) { var r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * S.H]; }
+    function pt(e) { var r = canvas.getBoundingClientRect(); return [Math.max(0, Math.min(W, (e.clientX - r.left) / r.width * W)), Math.max(0, Math.min(S.H, (e.clientY - r.top) / r.height * S.H))]; }
     function selObjs() { return objs.filter(function (o) { return sel[o.id]; }); }
     function addObjs(list) { snap(); list.forEach(function (o) { if (!o.id) o.id = uid++; objs.push(o); }); draw(); save(); }
     /* ===== اللوحة ===== */
@@ -323,23 +323,52 @@
     function applyToSel(fn) { var s = selObjs(); if (!s.length) return false; snap(); s.forEach(fn); draw(); save(); return true; }
     function placeMaker(make, msg) { S.pending = make; S.tool = 'place'; status(msg || 'اضغط على السبورة لوضعه.'); panel.querySelectorAll('[aria-pressed]').forEach(function (b) { b.removeAttribute('aria-pressed'); }); }
     function val(id) { var e = d.querySelector('#' + id); return e ? e.value.trim() : ''; }
-    function exportImage() {
-      return new Promise(function (resolve) {
-        var fams = {}; objs.forEach(function (o) { if (o.t === 'text') fams[o.fam + (o.b ? 7 : 4)] = o; });
-        Promise.all(Object.keys(fams).map(function (k) { var o = fams[k]; return document.fonts && document.fonts.load ? document.fonts.load((o.b ? '700 ' : '400 ') + '20px "' + o.fam + '"', 'ابجد') : 0; })).then(function () {
-          var vis = objs.filter(function (o) { return o.t !== 'erase'; });
-          if (!vis.length) return resolve(null);
-          var x1 = 1e9, y1 = 1e9, x2 = -1e9, y2 = -1e9; vis.forEach(function (o) { var b = bbox(o); x1 = Math.min(x1, b.x); y1 = Math.min(y1, b.y); x2 = Math.max(x2, b.x + b.w); y2 = Math.max(y2, b.y + b.h); });
-          x1 = Math.max(0, x1 - 30); y1 = Math.max(0, y1 - 30); x2 = Math.min(W, x2 + 30); y2 = Math.min(S.H, y2 + 30);
-          x1 = Math.min(x1, 0); x2 = Math.max(x2, W);
-          var sc = Math.min(1.8, 2400 / (x2 - x1)), c = document.createElement('canvas'); c.width = Math.round((x2 - x1) * sc); c.height = Math.round((y2 - y1) * sc);
-          var lay = document.createElement('canvas'); lay.width = Math.round(W * sc); lay.height = Math.round(S.H * sc); var lx = lay.getContext('2d'); objs.forEach(function (o) { drawObj(lx, o, sc); });
-          var x = c.getContext('2d'); x.fillStyle = S.page; x.fillRect(0, 0, c.width, c.height);
-          var bgc = document.createElement('canvas'); bgc.width = lay.width; bgc.height = lay.height; bgPattern(bgc.getContext('2d'), S.bg, sc, bgc.width, bgc.height);
-          x.drawImage(bgc, x1 * sc, y1 * sc, c.width, c.height, 0, 0, c.width, c.height); x.drawImage(lay, x1 * sc, y1 * sc, c.width, c.height, 0, 0, c.width, c.height);
-          resolve(c.toDataURL('image/jpeg', .9));
-        });
-      });
+    async function exportImage() {
+      var vis = objs.filter(function (o) { return o.t !== 'erase'; });
+      if (!vis.length) return null;
+      // Fonts must not block attaching a handwritten answer.
+      var fams = {}; vis.forEach(function (o) { if (o.t === 'text') fams[o.fam + (o.b ? 7 : 4)] = o; });
+      if (document.fonts && document.fonts.load) await Promise.race([
+        Promise.all(Object.keys(fams).map(function (k) { var o = fams[k]; return document.fonts.load((o.b ? '700 ' : '400 ') + '20px "' + o.fam + '"', 'ابجد').catch(function () {}); })),
+        new Promise(function (r) { setTimeout(r, 1500); })
+      ]);
+      var bottom = 0, top = S.H;
+      vis.forEach(function (o) { var b = bbox(o), pad = Math.max(30, (o.w || 4) * 2); top = Math.min(top, b.y - pad); bottom = Math.max(bottom, b.y + b.h + pad); });
+      top = Math.max(0, Math.min(S.H - 1, top)); bottom = Math.min(S.H, Math.max(top + 1, bottom));
+      // Render only the answer region, not three full-height canvases. Keep within
+      // mobile canvas and photo-storage limits even for the 5000-unit board.
+      var sc = Math.min(1.8, 1800 / W, 2800 / (bottom - top));
+      var c = document.createElement('canvas'); c.width = Math.max(1, Math.round(W * sc)); c.height = Math.max(1, Math.round((bottom - top) * sc));
+      var ink = document.createElement('canvas'); ink.width = c.width; ink.height = c.height;
+      var ix = ink.getContext('2d'); ix.translate(0, -top * sc); objs.forEach(function (o) { drawObj(ix, o, sc); });
+      // Erased content is not an answer.
+      var pix = ix.getImageData(0, 0, ink.width, ink.height).data, marked = false;
+      for (var j = 3; j < pix.length; j += 4) { if (pix[j]) { marked = true; break; } }
+      if (!marked) return null;
+      var x = c.getContext('2d'); x.fillStyle = S.page; x.fillRect(0, 0, c.width, c.height);
+      x.save(); x.translate(0, -top * sc); bgPattern(x, S.bg, sc, c.width, S.H * sc); x.restore(); x.drawImage(ink, 0, 0);
+      var data = c.toDataURL('image/jpeg', .86);
+      if (!/^data:image\/jpeg;base64,/.test(data) || data.length > 6500000) throw new Error('invalid image');
+      return data;
+    }
+    var exporting = false;
+    async function sendImage(action) {
+      if (exporting) return;
+      exporting = true; var buttons = Array.from(d.querySelectorAll('[data-a="answer"],[data-a="png"]'));
+      buttons.forEach(function (b) { b.disabled = true; }); status('جارٍ تجهيز صورة الحل…');
+      try {
+        var u = await exportImage();
+        if (!u) { status('السبورة فارغة. اكتب أو ارسم الحل أولاً.'); return; }
+        if (!d.open) return;
+        if (action === 'answer') {
+          var ok = await opts.onAnswer(u);
+          if (ok === false) { status('لم يُرفق الحل. تحقق من عدد الصور أو مساحة الحفظ، ثم أعد المحاولة.'); return; }
+          status('تم إرفاق صورة الحل.'); d.close();
+        } else {
+          var l = document.createElement('a'); l.href = u; l.download = 'board.jpg'; document.body.append(l); l.click(); l.remove(); status('تم تجهيز صورة السبورة.');
+        }
+      } catch (err) { status('تعذر تجهيز أو إرفاق الصورة. بقيت كتابتك على السبورة، حاول مرة أخرى.'); }
+      finally { exporting = false; buttons.forEach(function (b) { b.disabled = false; }); }
     }
     /* ===== أحداث اللوحة ===== */
     d.addEventListener('click', function (e) {
@@ -356,15 +385,14 @@
       if (b.dataset.bg) { S.bg = b.dataset.bg; renderPanel(); layout(); save(); return; }
       if (b.dataset.page) { S.page = b.dataset.page; renderPanel(); layout(); save(); return; }
       var a = b.dataset.a; if (!a) return;
-      if (a === 'close') return d.close();
+      if (a === 'close') { if (!exporting) d.close(); return; }
       if (a === 'collapse') { S.collapsed = !S.collapsed; renderPanel(); return; }
       if (a === 'undo') { if (hist.length) { redo.push(JSON.stringify(objs)); objs = JSON.parse(hist.pop()); sel = {}; draw(); save(); } return; }
       if (a === 'redo') { if (redo.length) { hist.push(JSON.stringify(objs)); objs = JSON.parse(redo.pop()); sel = {}; draw(); save(); } return; }
       if (a === 'del') { var ids = Object.keys(sel); if (!ids.length) { status('حدّد عنصراً أولاً (أداة تحديد وتحريك).'); return; } snap(); objs = objs.filter(function (o) { return !sel[o.id]; }); sel = {}; draw(); save(); return; }
       if (a === 'dup') { var s = selObjs(); if (!s.length) { status('حدّد عنصراً أولاً.'); return; } snap(); var map = {}, ns = {}; s.forEach(function (o) { var c = JSON.parse(JSON.stringify(o)); c.id = uid++; if (o.g) { map[o.g] = map[o.g] || gid(); c.g = map[o.g]; } c.p = c.p.map(function (q) { return [q[0] + 30, q[1] + 30].concat(q.slice(2)); }); objs.push(c); ns[c.id] = 1; }); sel = ns; draw(); save(); return; }
       if (a === 'wipe') { if (confirm('مسح كل ما كتبته على السبورة؟')) { snap(); objs = []; sel = {}; draw(); save(); } return; }
-      if (a === 'png') { exportImage().then(function (u) { if (!u) { status('السبورة فارغة.'); return; } var l = document.createElement('a'); l.href = u; l.download = 'board.jpg'; document.body.append(l); l.click(); l.remove(); }); return; }
-      if (a === 'answer') { exportImage().then(function (u) { if (!u) { status('ارسم الحل أولاً.'); return; } opts.onAnswer(u); d.close(); }); return; }
+      if (a === 'png' || a === 'answer') { sendImage(a); return; }
       if (a === 'mk-frac') { var n = val('f-n'), de = val('f-d'), w = val('f-w'); if (!n || !de) { status('اكتب البسط والمقام.'); return; } placeMaker(function (x, y) { return fractionObj(S, x, y, S.hindi ? hi(n) : n, S.hindi ? hi(de) : de, w ? (S.hindi ? hi(w) : w) : ''); }, 'اضغط على السبورة لوضع الكسر.'); return; }
       if (a === 'mk-div') { var da = val('d-a'), db = val('d-b'), ss = d.querySelector('#d-s').value, sv = d.querySelector('#d-solve').checked; if (!longDivObj(S, 0, 0, da, db, false, 'L')) { status('اكتب المقسوم والمقسوم عليه أرقاماً صحيحة (المقسوم عليه ≠ ٠).'); return; } placeMaker(function (x, y) { return longDivObj(S, x, y, da, db, sv, ss); }, 'اضغط على السبورة (ركن القسمة العلوي الأيسر).'); return; }
       if (a === 'mk-vert') { var va = val('v-a').replace(/٫/g, '.'), vb = val('v-b').replace(/٫/g, '.'), vo = d.querySelector('#v-o').value, vs = d.querySelector('#v-solve').checked; if (!vertOpObj(S, 0, 0, va, vb, vo, false)) { status('اكتب العددين.'); return; } placeMaker(function (x, y) { var o = vertOpObj(S, x, y, va, vb, vo, vs); if (S.hindi) o.forEach(function (t) { if (t.t === 'text') t.text = t.text.replace(/\./g, '٫'); }); return o; }, 'اضغط على السبورة لوضع العملية.'); return; }
@@ -440,7 +468,8 @@
       if (o.t !== 'pen' && o.t !== 'erase') { var b = bbox({ t: 'line', p: o.p, w: 0 }); if (o.t === 'uline' ? Math.abs(o.p[1][0] - o.p[0][0]) < 15 : b.w < 12 && b.h < 12) { draw(); return; } }
       snap(); objs.push(o); draw(); save();
     }
-    canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+    canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('lostpointercapture', function (e) { if (ptrs[e.pointerId]) up(e); });
+    d.addEventListener('cancel', function (e) { if (exporting) e.preventDefault(); });
     d.addEventListener('close', function () { save(); if (ro) ro.disconnect(); if (active === d) active = null; fontLoads.cb = null; d.remove(); });
     renderPanel(); d.showModal(); layout(); ro = new ResizeObserver(function () { if (Math.abs(canvas.clientWidth / S.zoom - (wrap.clientWidth - 2)) > 2) layout(); }); ro.observe(wrap);
     status('اختر أداة من الأعلى ثم اكتب أو ارسم. بإصبعين تتنقل في المساحة.');

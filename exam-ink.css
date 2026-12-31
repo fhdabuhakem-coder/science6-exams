@@ -23,3 +23,20 @@
 /* Drawing stays escapable while a long question is on screen. */
 .q:has(.qink-active) .qink-toolbar{position:sticky;top:0;z-index:8;box-shadow:0 2px 5px #183b5920}
 .q[data-question-ink]{scroll-margin-top:150px}
+/* Floating free pen: stays available while scrolling, including inside the custom-test dialog. */
+.qink-free-host{position:relative}
+.qink-page-layer{position:absolute;inset:0;width:100%;height:100%;z-index:7;pointer-events:none;overflow:hidden}
+.qink-free-host.qink-free-active{touch-action:none}
+.qink-float{position:fixed;inset-inline-end:12px;bottom:max(14px,env(safe-area-inset-bottom));z-index:1000;direction:rtl;max-width:min(94vw,500px);display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.qink-float button,.qink-float select{font:inherit;font-size:14px;min-height:40px;padding:6px 10px;border:1px solid #83aeb5;border-radius:10px;background:#fff;color:#174957;cursor:pointer;touch-action:manipulation}
+.qink-float button[aria-pressed=true],.qink-float .qink-float-toggle{background:#126567;color:white;border-color:#126567;font-weight:700;box-shadow:0 2px 7px #0003}
+.qink-float-panel{padding:8px;border:1px solid #9abdc2;border-radius:12px;display:flex;align-items:center;flex-wrap:wrap;gap:5px;background:#f6fcfd;box-shadow:0 4px 16px #0003}
+.qink-float-panel[hidden]{display:none!important}
+.qink-float input[type=color]{width:40px;height:40px;padding:2px;border:1px solid #9abdc2;border-radius:8px;background:white}
+.qink-float-status{flex-basis:100%;font-size:12px;color:#174957}
+.qink-work{margin-top:8px;border:1px solid #b5d2d6;padding:8px;border-radius:10px;background:#f6fbfc;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.qink-work[hidden]{display:none!important}.qink-work strong{flex-basis:100%;font-size:13px}.qink-work img{display:block;max-width:100%;max-height:300px;object-fit:contain;border:1px solid #d2e4e6}.qink-work button{min-height:36px}
+@media(max-width:480px){.qink-float{inset-inline-end:7px;bottom:max(9px,env(safe-area-inset-bottom))}.qink-float button,.qink-float select{font-size:13px;min-height:42px;padding:5px 8px}.qink-float-panel{max-width:94vw}}
+@media print{.qink-float,.qink-page-layer,.qink-work{display:none!important}}
+.qink-free-active .q:has(.qink-active) .qink-toolbar{position:relative;top:auto;box-shadow:none}
+.qink-free-host{padding-bottom:68px}

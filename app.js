@@ -263,7 +263,7 @@
   }
   function helpCount(){return invited?'المساعدات المتبقية '+ar(Math.max(0,3-Object.keys(S.cur.aids).length))+' من ٣':'التلميح والشرح وحذف خيار متاحة لكل سؤال'}
   document.addEventListener('click',function(e){
-    const board=e.target.closest('[data-shared-board]'),c=S.cur;if(board&&c){const it=itemsOf(examById(c.id)).find(i=>i.id===board.dataset.sharedBoard);if(it)ExamTools.board({key:invited?null:STORE+'-board-'+c.name+'-'+c.id+'-'+it.id,title:it.text});return;}
+    const board=e.target.closest('[data-shared-board]'),c=S.cur;if(board&&c){const it=itemsOf(examById(c.id)).find(i=>i.id===board.dataset.sharedBoard);if(it)ExamInk.openBoard(it.id,{key:invited?null:STORE+'-board-'+c.name+'-'+c.id+'-'+it.id,title:it.text});return;}
     const b=e.target.closest('[data-help]'),cur=S.cur;
     if(!b||!cur||!helpOn||b.disabled)return;
     const k=b.dataset.help,ex=examById(cur.id),it=itemsOf(ex).find(i=>i.id===b.dataset.item);

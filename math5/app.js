@@ -677,7 +677,7 @@ function pop(h,cls=''){
 function pad(i,c){
  const k='ink-v2-'+c.run+':'+i.id,old=read('ink'+c.run+':'+i.id);
  if(!read(k)&&Array.isArray(old)&&old.length)save(k,{strokes:old.map(o=>({tool:o.erase?'erase':'pen',size:4,color:'#123c6e',p:o.p||[]})),grid:false});
- ExamTools.board({key:'ink-v2-'+c.run+':'+i.id,title:i.text,onAnswer:photoEligible(i)?(d=>{if(photoAdd(c,i.id,d))render(true);else alert('الحد الأقصى ٦ صور لكل سؤال.')}):undefined});
+ ExamInk.openBoard(i.id,{key:'ink-v2-'+c.run+':'+i.id,title:i.text,onAnswer:photoEligible(i)?(d=>{if(photoAdd(c,i.id,d))render(true);else alert('الحد الأقصى ٦ صور لكل سؤال.')}):undefined});
 }
 document.addEventListener('click',e=>{let only=e.target.closest('[data-photo-only]'),c=S.cur;if(only&&c){const id=only.dataset.photoOnly;Object.keys(c.ans).filter(k=>k===id||k.startsWith(id+'.')).forEach(k=>delete c.ans[k]);save(c.key,c);render(true);return;}let b=e.target.closest('[data-shared-remove]');if(!b||!c)return;let list=(c.pics||{})[b.dataset.sharedRemove];if(!list)return;list.splice(Number(b.dataset.index),1);persistPictures(c);save(c.key,c);render(true)});
 function refresh(){

@@ -189,7 +189,7 @@ function install(api){
  let row=activeRow();let h=current.aids[row.id]||={};
  if(a==='hint'||a==='explain'){if(current.spec.help)h[a]=!h[a];renderQuestion();return}
  if(a==='cut'&&current.spec.help){let opts=options(row),right=row.it.picks?row.it.k.pick:row.it.k.a;let wrong=opts?.find(o=>o.k!==right&&o.k!==(current.answers[row.id]||{})[row.it.id]);if(wrong&&opts.length>2)h.cut=wrong.k;renderQuestion();return}
- if(a==='board'){ExamTools.board({title:row.it.text,onAnswer:canPhoto(row)?d=>{storePhoto(row,d);renderQuestion()}:undefined});return}
+ if(a==='board'){ExamInk.openBoard(row.id,{title:row.it.text,onAnswer:canPhoto(row)?d=>{storePhoto(row,d);renderQuestion()}:undefined});return}
  }
  function input(e){let el=e.target;if(el.dataset.ebAnswer&&current&&!current.done){let row=activeRow(),a=current.answers[row.id]||={};a[el.dataset.ebAnswer]=el.value;saveDraft();let d=current.spec.ids.filter(answered).length,t=current.spec.ids.length,p=dlg.querySelector('.prog');if(p){let z=p.querySelector('span'),b=p.querySelector('.bar i');if(z)z.textContent=' · تم حل '+ar(d);if(b)b.style.width=Math.round(d/t*100)+'%';}}else if(el.id==='eb-count'||el.id==='eb-from'||el.id==='eb-to')refresh();}
  function change(e){let el=e.target;if(el.id==='eb-import'){importFile(el.files?.[0]);return}

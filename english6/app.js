@@ -395,7 +395,7 @@ window.ExamWord={export:exportDoc};
     var seed = 0; (id + c.id).split('').forEach(function (ch) { seed += ch.charCodeAt(0); });
     list.push(wrong[(seed + list.length * 7) % wrong.length].k); applyCuts(id); saveDraft();
   }
-  function openBoard(id) { var c=S.cur; if(!c)return; var it=itemById(examById(c.id),id); ExamTools.board({key:STORE+"-board-"+c.name+"-"+c.id+"-"+id,title:it?it.text:"",onAnswer:photoEligible(it)?function(d){if(S.cur!==c||!ExamTools.validImage(d))return;c.pics=c.pics||{};var list=c.pics[id]=c.pics[id]||[];if(list.length<6){list.push(d);storePhotos();render(true);}else{alert('الحد الأقصى ٦ صور لكل سؤال.');}}:undefined}); }
+  function openBoard(id) { var c=S.cur; if(!c)return; var it=itemById(examById(c.id),id); ExamInk.openBoard(id,{key:STORE+"-board-"+c.name+"-"+c.id+"-"+id,title:it?it.text:"",onAnswer:photoEligible(it)?function(d){if(S.cur!==c||!ExamTools.validImage(d))return;c.pics=c.pics||{};var list=c.pics[id]=c.pics[id]||[];if(list.length<6){list.push(d);storePhotos();render(true);}else{alert('الحد الأقصى ٦ صور لكل سؤال.');}}:undefined}); }
   function hasPics(att, id) { return !!(att && att.pics && att.pics[id] && att.pics[id].length); }
   function picBlock(it) {
     if (!photoEligible(it)) return '';
