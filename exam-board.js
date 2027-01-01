@@ -8,12 +8,13 @@
   var SYMS = ['+', '−', '×', '÷', '=', '≠', '≈', '<', '>', '≤', '≥', '٪', '√', '²', '³', 'π', '∠', '°', '⊥', '∥', '∴', '∞', '½', '⅓', '¼', '¾', '⅔', '→', '،', '٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
   var SHAPES = [['line', 'خط مستقيم'], ['arrow', 'سهم'], ['rect', 'مستطيل'], ['square', 'مربع'], ['circle', 'دائرة'], ['ellipse', 'قطع ناقص'], ['triangle', 'مثلث'], ['rtri', 'مثلث قائم'], ['para', 'متوازي أضلاع'], ['trap', 'شبه منحرف'], ['rhomb', 'معين'], ['pent', 'خماسي'], ['hex', 'سداسي'], ['cube', 'مكعب'], ['cyl', 'أسطوانة'], ['angle', 'زاوية'], ['axes', 'محورا إحداثيات'], ['table', 'جدول']];
   var PENS = [['ink', '✎ حبر'], ['pencil', '✏ رصاص'], ['marker', '🖍 تحديد'], ['brush', '🖌 فرشاة'], ['nib', '✒ قلم خط'], ['dash', '┈ متقطع']];
-  var BGS = [['none', 'بلا'], ['grid', 'مربعات'], ['small', 'مربعات صغيرة'], ['ruled', 'مسطّر'], ['dots', 'نقاط']];
+  var BGS = [['notebook', 'دفتر مسطّر'], ['none', 'بلا'], ['grid', 'مربعات'], ['small', 'مربعات صغيرة'], ['ruled', 'مسطّر'], ['dots', 'نقاط']];
   var PAGECOL = [['#ffffff', 'أبيض'], ['#fffbe8', 'كريمي'], ['#eef7ff', 'أزرق فاتح'], ['#eefaf0', 'أخضر فاتح']];
   var active = null, uid = 1;
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function hi(s) { return String(s).replace(/[0-9]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[d]; }); }
   function en(s) { return String(s).replace(/[٠-٩]/g, function (d) { return String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)); }); }
+  function todayHi() { var t = new Date(); return hi(t.getFullYear() + '/' + ('0' + (t.getMonth() + 1)).slice(-2) + '/' + ('0' + t.getDate()).slice(-2)); }
   var fontLoads = {};
   function fontReady(fam, bold) {
     var k = fam + (bold ? '7' : '4');
@@ -165,12 +166,13 @@
   function bgPattern(ctx, kind, S, wpx, hpx) {
     if (kind === 'none') return;
     ctx.save(); ctx.strokeStyle = '#c9dbe2'; ctx.fillStyle = '#9db8c2'; ctx.lineWidth = Math.max(1, S);
-    var st = (kind === 'small' ? 20 : kind === 'ruled' ? 64 : 40) * S, i;
+    var st = (kind === 'small' ? 20 : (kind === 'ruled' || kind === 'notebook') ? 64 : 40) * S, i;
     ctx.beginPath();
     if (kind === 'grid' || kind === 'small') { for (i = st; i < wpx; i += st) { ctx.moveTo(i, 0); ctx.lineTo(i, hpx); } }
     if (kind !== 'dots') { for (i = st; i < hpx; i += st) { ctx.moveTo(0, i); ctx.lineTo(wpx, i); } }
     ctx.stroke();
     if (kind === 'dots') { for (var x = st; x < wpx; x += st) for (var y = st; y < hpx; y += st) { ctx.beginPath(); ctx.arc(x, y, 1.6 * Math.max(1, S * 1.6), 0, 7); ctx.fill(); } }
+    if (kind === 'notebook') { ctx.strokeStyle = '#e6b1aa'; ctx.beginPath(); ctx.moveTo((W - 96) * S, 0); ctx.lineTo((W - 96) * S, hpx); ctx.stroke(); }
     ctx.restore();
   }
   /* ===== قوالب رياضية: تُنتج عناصر بسيطة (نص/خط/قلم) ===== */
@@ -241,13 +243,13 @@
     opts = opts || {};
     if (active) active.close();
     var d = document.createElement('dialog'); d.className = 'xb'; d.dir = 'rtl';
-    var S = { tab: 'draw', tool: 'pen', pen: 'ink', color: COLORS[0][0], w: 6, fs: 56, fam: FONTS[0][0], bold: false, uline: false, ul: 'single', fill: false, dash: false, hindi: true, zoom: 1, H: 1200, bg: 'none', page: '#ffffff', rows: 3, cols: 3, text: '', pending: null, collapsed: false };
-    var objs = [], hist = [], redo = [], cur = null, sel = {}, ptrs = {}, drag = null, pan = null, key = opts.key ? opts.key + '#v3' : null;
+    var S = { tab: 'draw', tool: 'pen', pen: 'ink', color: COLORS[0][0], w: 6, fs: 56, fam: FONTS[0][0], bold: false, uline: false, ul: 'single', fill: false, dash: false, hindi: true, zoom: 1, H: 1200, bg: 'notebook', page: '#fffdf7', rows: 3, cols: 3, text: '', pending: null, collapsed: false, noteTitle: '', noteDate: todayHi() };
+    var objs = [], hist = [], redo = [], cur = null, sel = {}, ptrs = {}, drag = null, pan = null, marquee = null, key = opts.key ? opts.key + '#v3' : null;
     function loadSaved() {
       if (!key) return;
       try {
         var c = JSON.parse(localStorage.getItem(key) || 'null');
-        if (c && Array.isArray(c.objs)) { objs = c.objs; ['H', 'bg', 'page', 'zoom', 'hindi'].forEach(function (k) { if (c[k] != null) S[k] = c[k]; }); uid = objs.reduce(function (a, o) { return Math.max(a, (o.id || 0) + 1); }, uid); return; }
+        if (c && Array.isArray(c.objs)) { objs = c.objs; ['H', 'bg', 'page', 'zoom', 'hindi', 'noteTitle', 'noteDate'].forEach(function (k) { if (c[k] != null) S[k] = c[k]; }); if ((c.v == null || c.v < 4) && S.bg === 'none') S.bg = 'notebook'; uid = objs.reduce(function (a, o) { return Math.max(a, (o.id || 0) + 1); }, uid); return; }
         var old = JSON.parse(localStorage.getItem(opts.key) || 'null');
         if (old && Array.isArray(old.strokes)) { old.strokes.forEach(function (o) { var q = { id: uid++, t: o.tool === 'erase' ? 'erase' : o.tool === 'pen' ? 'pen' : o.tool === 'text' ? 'text' : o.tool === 'rect' ? 'rect' : o.tool === 'fraction' || o.tool === 'divide' ? 'line' : o.tool, c: o.color, w: (o.size || 4) * 1.5, pen: 'ink', p: o.p.map(function (z) { return [z[0] * W, z[1] * 900]; }) }; if (o.tool === 'text') { q.text = o.text; q.fam = 'Arial'; q.fs = Math.max(30, (o.size || 4) * 9); q.b = 1; } if (o.tool === 'erase') q.w = 36; objs.push(q); }); }
       } catch (e) { /* تجاهل */ }
@@ -256,30 +258,92 @@
     var ro = null;
     d.innerHTML = '<header class="xb-h"><strong>السبورة</strong><span class="xb-hb"><button type="button" data-a="undo" title="تراجع">↶</button><button type="button" data-a="redo" title="إعادة">↷</button><button type="button" data-a="del" title="حذف المحدد">🗑</button><button type="button" data-a="dup" title="تكرار المحدد">⧉</button><button type="button" data-a="png" title="حفظ صورة السبورة">💾</button>' + (opts.onAnswer ? '<button type="button" data-a="answer" class="pri" aria-label="إرفاق الرسم بالسؤال">📎 ' + esc(opts.answerLabel || 'إرفاق الحل') + '</button>' : '') + '<button type="button" data-a="close">إغلاق ×</button></span></header>' +
       (opts.title ? '<div class="xb-prob">' + esc(opts.title) + '</div>' : '') +
-      '<nav class="xb-tabs"><button data-tab="draw">✎ أقلام</button><button data-tab="math">∑ رياضيات</button><button data-tab="shape">△ أشكال</button><button data-tab="text">Aa نص</button><button data-tab="page">▦ المساحة</button><button data-a="collapse" class="xb-col">▲ إخفاء</button></nav>' +
-      '<div class="xb-panel"></div><p class="xb-st" role="status"></p><div class="xb-wrap"><canvas aria-label="مساحة الرسم"></canvas></div>';
+      '<nav class="xb-tabs"><button data-tab="draw">✎ أقلام</button><button data-tab="math">∑ رياضيات</button><button data-tab="shape">△ أشكال</button><button data-tab="text">Aa نص</button><button data-tab="page">▤ الورق</button><button data-a="collapse" class="xb-col">▲ إخفاء</button></nav>' +
+      '<div class="xb-panel"></div><p class="xb-st" role="status"></p><div class="xb-wrap"><div class="xb-page"><div class="xb-note-head"><input id="nb-title" class="xb-note-title" type="text" maxlength="80" placeholder="عنوان الملاحظة" aria-label="عنوان الملاحظة" autocomplete="off" dir="auto"><input id="nb-date" class="xb-note-date" type="text" maxlength="24" placeholder="التاريخ" aria-label="التاريخ" autocomplete="off" dir="ltr"></div><canvas tabindex="0" aria-label="مساحة الرسم"></canvas></div></div>';
     document.body.append(d); active = d;
     var panel = d.querySelector('.xb-panel'), wrap = d.querySelector('.xb-wrap'), canvas = d.querySelector('canvas'), ctx = canvas.getContext('2d');
+    var pageEl = d.querySelector('.xb-page'), head = d.querySelector('.xb-note-head'), titleIn = d.querySelector('#nb-title'), dateIn = d.querySelector('#nb-date');
+    titleIn.value = S.noteTitle || ''; dateIn.value = S.noteDate || '';
     function status(t) { d.querySelector('.xb-st').textContent = t || ''; }
-    function save() { if (!key) return; try { localStorage.setItem(key, JSON.stringify({ v: 3, objs: objs, H: S.H, bg: S.bg, page: S.page, zoom: S.zoom, hindi: S.hindi })); } catch (e) { /* ممتلئ */ } }
+    function save() { if (!key) return; try { localStorage.setItem(key, JSON.stringify({ v: 4, objs: objs, H: S.H, bg: S.bg, page: S.page, zoom: S.zoom, hindi: S.hindi, noteTitle: S.noteTitle, noteDate: S.noteDate })); } catch (e) { /* ممتلئ */ } }
     function snap() { hist.push(JSON.stringify(objs)); if (hist.length > 80) hist.shift(); redo = []; }
     var scale = 1;
     function layout() {
       var cw = wrap.clientWidth - 2; if (cw < 50) return; var dpr = Math.min(2, window.devicePixelRatio || 1), cssW = cw * S.zoom, cssH = cssW * S.H / W;
       var px = cssW * dpr, py = cssH * dpr, cap = 8e6; var limit = Math.min(1, 4096 / px, 4096 / py, Math.sqrt(cap / (px * py))); px *= limit; py *= limit;
-      canvas.style.width = cssW + 'px'; canvas.style.height = cssH + 'px'; canvas.width = Math.round(px); canvas.height = Math.round(py); scale = canvas.width / W;
-      canvas.style.backgroundColor = S.page; var st = { grid: 40, small: 20, ruled: 64, dots: 40 }[S.bg] * cssW / W;
-      var g = '#c9dbe2'; canvas.style.backgroundImage = S.bg === 'none' ? 'none' : S.bg === 'ruled' ? 'linear-gradient(' + g + ' 1px,transparent 1px)' : S.bg === 'dots' ? 'radial-gradient(#9db8c2 1.6px,transparent 1.8px)' : 'linear-gradient(' + g + ' 1px,transparent 1px),linear-gradient(90deg,' + g + ' 1px,transparent 1px)';
-      canvas.style.backgroundSize = S.bg === 'none' ? 'auto' : st + 'px ' + st + 'px'; draw();
+      canvas.style.width = cssW + 'px'; canvas.style.height = cssH + 'px'; pageEl.style.width = cssW + 'px'; canvas.width = Math.round(px); canvas.height = Math.round(py); scale = canvas.width / W;
+      canvas.style.backgroundColor = S.page; head.style.backgroundColor = S.page;
+      var st = { grid: 40, small: 20, ruled: 64, notebook: 64, dots: 40 }[S.bg] * cssW / W;
+      var g = '#c9dbe2';
+      if (S.bg === 'none') {
+        canvas.style.backgroundImage = 'none'; canvas.style.backgroundSize = 'auto';
+      } else if (S.bg === 'notebook') {
+        var lineH = Math.max(1, st - 1), mrg = 96 * cssW / W;
+        canvas.style.backgroundImage = 'linear-gradient(to bottom, transparent ' + lineH + 'px, #c6d9e6 ' + lineH + 'px, #c6d9e6 ' + st + 'px), linear-gradient(to right, transparent calc(100% - ' + (mrg + 1) + 'px), #e6b1aa calc(100% - ' + mrg + 'px), #e6b1aa calc(100% - ' + (mrg - 1) + 'px), transparent calc(100% - ' + (mrg - 1) + 'px))';
+        canvas.style.backgroundSize = st + 'px ' + st + 'px, 100% 100%';
+      } else {
+        canvas.style.backgroundImage = S.bg === 'ruled' ? 'linear-gradient(' + g + ' 1px,transparent 1px)' : S.bg === 'dots' ? 'radial-gradient(#9db8c2 1.6px,transparent 1.8px)' : 'linear-gradient(' + g + ' 1px,transparent 1px),linear-gradient(90deg,' + g + ' 1px,transparent 1px)';
+        canvas.style.backgroundSize = st + 'px ' + st + 'px';
+      }
+      draw();
     }
     function draw() {
       ctx.clearRect(0, 0, canvas.width, canvas.height); objs.forEach(function (o) { drawObj(ctx, o, scale, true); }); if (cur) drawObj(ctx, cur, scale, true);
-      var ids = Object.keys(sel); if (ids.length) { ctx.save(); ctx.setLineDash([8 * scale, 6 * scale]); ctx.strokeStyle = '#0a84ff'; ctx.lineWidth = 2 * scale; objs.forEach(function (o) { if (sel[o.id]) { var b = bbox(o); ctx.strokeRect((b.x - 6) * scale, (b.y - 6) * scale, (b.w + 12) * scale, (b.h + 12) * scale); } }); ctx.restore(); }
+      if (Object.keys(sel).length) {
+        var ux1 = 1e9, uy1 = 1e9, ux2 = -1e9, uy2 = -1e9;
+        objs.forEach(function (o) {
+          if (!sel[o.id] || o.t === 'erase') return;
+          var b = bbox(o); ux1 = Math.min(ux1, b.x); uy1 = Math.min(uy1, b.y); ux2 = Math.max(ux2, b.x + b.w); uy2 = Math.max(uy2, b.y + b.h);
+        });
+        if (ux1 < 1e8) {
+          var pad = 7 * scale;
+          ctx.save(); ctx.setLineDash([8 * scale, 6 * scale]); ctx.strokeStyle = '#0a84ff'; ctx.lineWidth = 2 * scale; ctx.fillStyle = 'rgba(10,132,255,.055)';
+          ctx.fillRect(ux1 * scale - pad, uy1 * scale - pad, (ux2 - ux1) * scale + pad * 2, (uy2 - uy1) * scale + pad * 2);
+          ctx.strokeRect(ux1 * scale - pad, uy1 * scale - pad, (ux2 - ux1) * scale + pad * 2, (uy2 - uy1) * scale + pad * 2);
+          ctx.restore();
+        }
+      }
+      if (marquee) {
+        var mr = norm([marquee.x0, marquee.y0], [marquee.x1, marquee.y1]);
+        ctx.save(); ctx.fillStyle = 'rgba(10,132,255,.10)'; ctx.strokeStyle = '#0a84ff'; ctx.setLineDash([6 * scale, 5 * scale]); ctx.lineWidth = 1.5 * scale;
+        ctx.fillRect(mr.x * scale, mr.y * scale, mr.w * scale, mr.h * scale); ctx.strokeRect(mr.x * scale, mr.y * scale, mr.w * scale, mr.h * scale); ctx.restore();
+      }
     }
     fontLoads.cb = function () { if (active === d) draw(); };
     function pt(e) { var r = canvas.getBoundingClientRect(); return [Math.max(0, Math.min(W, (e.clientX - r.left) / r.width * W)), Math.max(0, Math.min(S.H, (e.clientY - r.top) / r.height * S.H))]; }
     function selObjs() { return objs.filter(function (o) { return sel[o.id]; }); }
     function addObjs(list) { snap(); list.forEach(function (o) { if (!o.id) o.id = uid++; objs.push(o); }); draw(); save(); }
+    function unionBox() {
+      var list = selObjs().filter(function (o) { return o.t !== 'erase'; }); if (!list.length) return null;
+      var x1 = 1e9, y1 = 1e9, x2 = -1e9, y2 = -1e9;
+      list.forEach(function (o) { var b = bbox(o); x1 = Math.min(x1, b.x); y1 = Math.min(y1, b.y); x2 = Math.max(x2, b.x + b.w); y2 = Math.max(y2, b.y + b.h); });
+      return { x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
+    }
+    function insideSel(p) { var u = unionBox(); return !!u && p[0] >= u.x - 8 && p[0] <= u.x + u.w + 8 && p[1] >= u.y - 8 && p[1] <= u.y + u.h + 8; }
+    function boxHit(a, r) { return a.x < r.x + r.w && a.x + a.w > r.x && a.y < r.y + r.h && a.y + a.h > r.y; }
+    function selectMarquee(m) {
+      var r = norm([m.x0, m.y0], [m.x1, m.y1]);
+      if (r.w < 8 && r.h < 8) { sel = {}; return 0; }
+      var mark = {}, groups = {};
+      objs.forEach(function (o) { if (o.t === 'erase') return; var b = bbox(o); if (boxHit(b, r)) { mark[o.id] = 1; if (o.g) groups[o.g] = 1; } });
+      sel = {}; objs.forEach(function (o) { if (mark[o.id] || (o.g && groups[o.g])) sel[o.id] = 1; });
+      return Object.keys(sel).length;
+    }
+    function selectAllObjs() {
+      sel = {}; objs.forEach(function (o) { if (o.t !== 'erase') sel[o.id] = 1; });
+      var n = Object.keys(sel).length; draw();
+      status(n ? 'تم تحديد ' + hi(n) + ' عنصراً. اسحب أي عنصر منها لتحريكها معاً.' : 'لا يوجد ما يُحدد على السبورة.');
+      return n;
+    }
+    function placePending(p) {
+      if (!S.pending) return;
+      var list = S.pending(p[0], p[1]);
+      if (!list || !list.length) return;
+      snap(); list.forEach(function (o) { if (!o.id) o.id = uid++; objs.push(o); });
+      sel = {}; list.forEach(function (o) { sel[o.id] = 1; });
+      S.pending = null; S.tool = 'select'; draw(); save(); renderPanel();
+      status('تمت الإضافة وتحديدها. اسحبها لتحريكها كوحدة واحدة، أو اختر «تحديد حر» لتحديدها مع غيرها.');
+    }
     /* ===== اللوحة ===== */
     function btn(attr, val, label, on) { return '<button type="button" ' + attr + '="' + esc(val) + '"' + (on ? ' aria-pressed="true"' : '') + '>' + label + '</button>'; }
     function colorsRow() { return '<div class="xb-r">' + COLORS.map(function (c) { return '<button type="button" class="xb-c" data-color="' + c[0] + '" style="--c:' + c[0] + '" title="' + c[1] + '" aria-label="' + c[1] + '"' + (S.color === c[0] ? ' aria-pressed="true"' : '') + '></button>'; }).join('') + '<label>لون <input type="color" value="' + S.color + '" data-cc></label></div>'; }
@@ -290,7 +354,7 @@
       var h = '';
       if (S.tab === 'draw') {
         h += '<div class="xb-r">' + PENS.map(function (p) { return btn('data-pen', p[0], p[1], S.tool === 'pen' && S.pen === p[0]); }).join('') + '</div>';
-        h += '<div class="xb-r">' + btn('data-tool', 'erase', 'ممحاة', S.tool === 'erase') + btn('data-tool', 'objerase', 'ممحاة عنصر', S.tool === 'objerase') + btn('data-tool', 'select', '⬚ تحديد وتحريك', S.tool === 'select') + btn('data-tool', 'hand', '✋ تنقّل', S.tool === 'hand') + '</div>';
+        h += '<div class="xb-r">' + btn('data-tool', 'erase', 'ممحاة', S.tool === 'erase') + btn('data-tool', 'objerase', 'ممحاة عنصر', S.tool === 'objerase') + btn('data-tool', 'select', '⬚ تحديد وتحريك', S.tool === 'select') + btn('data-tool', 'selectbox', '▢ تحديد حر', S.tool === 'selectbox') + btn('data-tool', 'hand', '✋ تنقّل', S.tool === 'hand') + btn('data-a', 'sel-all', 'تحديد الكل') + '</div>';
         h += '<div class="xb-r">' + btn('data-tool', 'uline', '＿ تسطير', S.tool === 'uline') + '<select data-ul>' + [['single', 'سطر'], ['double', 'سطران'], ['wavy', 'متموّج'], ['dash', 'متقطّع'], ['dot', 'منقّط']].map(function (u) { return '<option value="' + u[0] + '"' + (S.ul === u[0] ? ' selected' : '') + '>' + u[1] + '</option>'; }).join('') + '</select><small>اسحب أفقياً تحت الكلمة</small></div>';
         h += colorsRow() + sizeRow();
       } else if (S.tab === 'math') {
@@ -313,13 +377,13 @@
       } else {
         h += '<div class="xb-r"><b>التكبير:</b>' + [.5, .75, 1, 1.5, 2, 3].map(function (z) { return btn('data-zoom', z, Math.round(z * 100) + '٪', S.zoom === z); }).join('') + '</div>';
         h += '<div class="xb-r"><b>طول المساحة:</b>' + [[800, 'قصيرة'], [1200, 'عادية'], [2000, 'طويلة'], [3200, 'كبيرة جداً'], [5000, 'ضخمة']].map(function (z) { return btn('data-h', z[0], z[1], S.H === z[0]); }).join('') + '</div>';
-        h += '<div class="xb-r"><b>الخلفية:</b>' + BGS.map(function (z) { return btn('data-bg', z[0], z[1], S.bg === z[0]); }).join('') + '</div>';
+        h += '<div class="xb-r"><b>نمط الورق:</b>' + BGS.map(function (z) { return btn('data-bg', z[0], z[1], S.bg === z[0]); }).join('') + '</div><small>«دفتر مسطّر» ورقة ملاحظات بسطور وهامش أحمر، ويمكنك كتابة عنوان الملاحظة وتاريخها أعلى الورقة.</small>';
         h += '<div class="xb-r"><b>لون الورقة:</b>' + PAGECOL.map(function (z) { return btn('data-page', z[0], z[1], S.page === z[0]); }).join('') + '<button type="button" data-a="wipe">مسح الكل</button></div>';
       }
       panel.innerHTML = h; if (S.tab === 'text') prevText();
     }
     function prevText() { var p = d.querySelector('#t-prev'); if (!p) return; p.style.fontFamily = '"' + S.fam + '",Arial'; p.style.fontWeight = S.bold ? 700 : 400; p.style.fontSize = Math.min(60, S.fs * .5) + 'px'; p.style.color = S.color; p.style.textDecoration = S.uline ? 'underline' : 'none'; p.textContent = S.text || 'معاينة النص'; fontReady(S.fam, S.bold); }
-    function pickTool(t) { S.tool = t; S.pending = null; renderPanel(); status(({ pen: 'اسحب للكتابة والرسم.', erase: 'امسح بالسحب.', objerase: 'المس العنصر لحذفه.', select: 'المس عنصراً ثم اسحبه لتحريكه.', hand: 'اسحب للتنقل في المساحة.', uline: 'اسحب أفقياً تحت الكلمة لتسطيرها.', text: 'اضغط المكان الذي تريد وضع النص فيه.' })[t] || 'اسحب على السبورة لرسم الشكل.'); }
+    function pickTool(t) { S.tool = t; S.pending = null; renderPanel(); status(({ pen: 'اسحب للكتابة والرسم.', erase: 'امسح بالسحب.', objerase: 'المس العنصر لحذفه.', select: 'المس نصاً أو كسراً أو كتابة ثم اسحبها لتحريكها. العناصر المحددة معاً تتحرك كوحدة واحدة.', hand: 'اسحب للتنقل في المساحة.', uline: 'اسحب أفقياً تحت الكلمة لتسطيرها.', selectbox: 'اسحب إطاراً حول الكتابة أو النص أو الكسر لتحديدها معاً، ثم اسحب أي عنصر منها لتحريكها.', text: 'اضغط المكان الذي تريد وضع النص فيه.', place: 'اضغط على السبورة لوضع العنصر.' })[t] || 'اسحب على السبورة لرسم الشكل.'); }
     function applyToSel(fn) { var s = selObjs(); if (!s.length) return false; snap(); s.forEach(fn); draw(); save(); return true; }
     function placeMaker(make, msg) { S.pending = make; S.tool = 'place'; status(msg || 'اضغط على السبورة لوضعه.'); panel.querySelectorAll('[aria-pressed]').forEach(function (b) { b.removeAttribute('aria-pressed'); }); }
     function val(id) { var e = d.querySelector('#' + id); return e ? e.value.trim() : ''; }
@@ -389,6 +453,7 @@
       if (a === 'collapse') { S.collapsed = !S.collapsed; renderPanel(); return; }
       if (a === 'undo') { if (hist.length) { redo.push(JSON.stringify(objs)); objs = JSON.parse(hist.pop()); sel = {}; draw(); save(); } return; }
       if (a === 'redo') { if (redo.length) { hist.push(JSON.stringify(objs)); objs = JSON.parse(redo.pop()); sel = {}; draw(); save(); } return; }
+      if (a === 'sel-all') { selectAllObjs(); return; }
       if (a === 'del') { var ids = Object.keys(sel); if (!ids.length) { status('حدّد عنصراً أولاً (أداة تحديد وتحريك).'); return; } snap(); objs = objs.filter(function (o) { return !sel[o.id]; }); sel = {}; draw(); save(); return; }
       if (a === 'dup') { var s = selObjs(); if (!s.length) { status('حدّد عنصراً أولاً.'); return; } snap(); var map = {}, ns = {}; s.forEach(function (o) { var c = JSON.parse(JSON.stringify(o)); c.id = uid++; if (o.g) { map[o.g] = map[o.g] || gid(); c.g = map[o.g]; } c.p = c.p.map(function (q) { return [q[0] + 30, q[1] + 30].concat(q.slice(2)); }); objs.push(c); ns[c.id] = 1; }); sel = ns; draw(); save(); return; }
       if (a === 'wipe') { if (confirm('مسح كل ما كتبته على السبورة؟')) { snap(); objs = []; sel = {}; draw(); save(); } return; }
@@ -407,6 +472,8 @@
       else if (t.matches('[data-fs]')) { S.fs = +t.value; t.nextElementSibling.textContent = S.fs; prevText(); }
       else if (t.matches('[data-cc]')) { S.color = t.value; applyToSel(function (o) { o.c = S.color; }); }
       else if (t.id === 't-in') { S.text = t.value; prevText(); }
+      else if (t.id === 'nb-title') { S.noteTitle = t.value; save(); }
+      else if (t.id === 'nb-date') { S.noteDate = t.value; save(); }
       else if (t.matches('[data-rows]')) S.rows = Math.max(1, Math.min(12, +t.value || 3));
       else if (t.matches('[data-cols]')) S.cols = Math.max(1, Math.min(12, +t.value || 3));
     });
@@ -427,18 +494,22 @@
     canvas.addEventListener('pointerdown', function (e) {
       e.preventDefault(); ptrs[e.pointerId] = { x: e.clientX, y: e.clientY };
       try { canvas.setPointerCapture(e.pointerId); } catch (er) { /* */ }
-      if (Object.keys(ptrs).length >= 2) { cur = null; drag = null; pan = { m: mid(), l: wrap.scrollLeft, t: wrap.scrollTop }; draw(); return; }
+      if (Object.keys(ptrs).length >= 2) { cur = null; drag = null; marquee = null; pan = { m: mid(), l: wrap.scrollLeft, t: wrap.scrollTop }; draw(); return; }
       var p = pt(e), t = S.tool;
       if (t === 'hand') { pan = { m: { x: e.clientX, y: e.clientY }, l: wrap.scrollLeft, t: wrap.scrollTop }; return; }
-      if (t === 'place') { if (S.pending) { var list = S.pending(p[0], p[1]); if (list && list.length) addObjs(list); } return; }
+      if (t === 'place') { placePending(p); return; }
       if (t === 'select') {
         var found = null; for (var i = objs.length - 1; i >= 0; i--) { if (hit(objs[i], p[0], p[1], 12)) { found = objs[i]; break; } }
-        if (!found) { sel = {}; draw(); return; }
+        if (!found) {
+          if (insideSel(p)) { snap(); drag = { x: p[0], y: p[1], moved: false }; return; }
+          sel = {}; draw(); return;
+        }
         var grp = found.g ? objs.filter(function (o) { return o.g === found.g; }) : [found]; if (!sel[found.id]) { sel = {}; grp.forEach(function (o) { sel[o.id] = 1; }); }
         snap(); drag = { x: p[0], y: p[1], moved: false }; draw(); return;
       }
+      if (t === 'selectbox') { marquee = { x0: p[0], y0: p[1], x1: p[0], y1: p[1] }; draw(); return; }
       if (t === 'objerase') { snap(); if (!eraseHit(p)) hist.pop(); drag = { erase: true, snapped: true }; return; }
-      if (t === 'text') { var tx = S.text; if (!tx.trim()) { status('اكتب النص في تبويب «نص» أولاً.'); return; } addObjs([{ id: uid++, t: 'text', text: tx, p: [p], fs: S.fs, fam: S.fam, b: S.bold ? 1 : 0, u: S.uline ? 1 : 0, c: S.color }]); return; }
+      if (t === 'text') { var tx = S.text; if (!tx.trim()) { status('اكتب النص في تبويب «نص» أولاً.'); return; } snap(); var to = { id: uid++, t: 'text', text: tx, p: [p], fs: S.fs, fam: S.fam, b: S.bold ? 1 : 0, u: S.uline ? 1 : 0, c: S.color }; objs.push(to); sel = {}; sel[to.id] = 1; S.tool = 'select'; draw(); save(); renderPanel(); status('أُضيف النص وتحدد. اسحبه لتحريكه.'); return; }
       var base = { id: uid++, c: S.color, w: S.w };
       if (t === 'pen') { cur = Object.assign(base, { t: 'pen', pen: S.pen, p: [p.concat(1)] }); cur.lastT = e.timeStamp; cur.k = 1; }
       else if (t === 'erase') cur = Object.assign(base, { t: 'erase', w: 34, p: [p] });
@@ -450,6 +521,7 @@
       if (ptrs[e.pointerId]) { var prev = ptrs[e.pointerId]; ptrs[e.pointerId] = { x: e.clientX, y: e.clientY }; }
       if (pan) { var m = Object.keys(ptrs).length >= 2 ? mid() : { x: e.clientX, y: e.clientY }; wrap.scrollLeft = pan.l - (m.x - pan.m.x); wrap.scrollTop = pan.t - (m.y - pan.m.y); return; }
       var p = pt(e);
+      if (marquee) { marquee.x1 = p[0]; marquee.y1 = p[1]; draw(); return; }
       if (drag && drag.erase) { if (eraseHit(p)) save(); return; }
       if (drag) { var dx = p[0] - drag.x, dy = p[1] - drag.y; drag.x = p[0]; drag.y = p[1]; drag.moved = true; selObjs().forEach(function (o) { o.p = o.p.map(function (q) { return [q[0] + dx, q[1] + dy].concat(q.slice(2)); }); }); draw(); return; }
       if (!cur) return;
@@ -463,14 +535,28 @@
     function up(e) {
       delete ptrs[e.pointerId];
       if (pan) { if (!Object.keys(ptrs).length) pan = null; return; }
+      if (marquee) {
+        var mq = marquee; marquee = null; var n = selectMarquee(mq);
+        if (n) { S.tool = 'select'; renderPanel(); status('تم تحديد ' + hi(n) + ' عنصراً. اسحب أي عنصر منها لتحريك المجموعة، أو اضغط مكاناً فارغاً لإلغاء التحديد.'); }
+        else status('لم يُحدد شيء. اسحب الإطار حول ما تريد تحديده.');
+        draw(); return;
+      }
       if (drag) { if (drag.moved || drag.erase) save(); else if (!drag.erase) hist.pop(); drag = null; draw(); return; }
       if (!cur) return; var o = cur; cur = null; delete o.lastT; delete o.k;
       if (o.t !== 'pen' && o.t !== 'erase') { var b = bbox({ t: 'line', p: o.p, w: 0 }); if (o.t === 'uline' ? Math.abs(o.p[1][0] - o.p[0][0]) < 15 : b.w < 12 && b.h < 12) { draw(); return; } }
       snap(); objs.push(o); draw(); save();
     }
     canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('lostpointercapture', function (e) { if (ptrs[e.pointerId]) up(e); });
+    function onKeyDown(e) {
+      if (e.target.closest('input,textarea,select')) return;
+      var k = e.key, ids = Object.keys(sel); if (!ids.length) return;
+      if (k === 'Delete' || k === 'Backspace') { e.preventDefault(); snap(); objs = objs.filter(function (o) { return !sel[o.id]; }); sel = {}; draw(); save(); status('حُذف المحدد.'); return; }
+      var dx = k === 'ArrowLeft' ? -1 : k === 'ArrowRight' ? 1 : 0, dy = k === 'ArrowUp' ? -1 : k === 'ArrowDown' ? 1 : 0;
+      if (dx || dy) { e.preventDefault(); var step = e.shiftKey ? 40 : 8; snap(); selObjs().forEach(function (o) { o.p = o.p.map(function (q) { return [q[0] + dx * step, q[1] + dy * step].concat(q.slice(2)); }); }); draw(); save(); }
+    }
+    document.addEventListener('keydown', onKeyDown);
     d.addEventListener('cancel', function (e) { if (exporting) e.preventDefault(); });
-    d.addEventListener('close', function () { save(); if (ro) ro.disconnect(); if (active === d) active = null; fontLoads.cb = null; d.remove(); });
+    d.addEventListener('close', function () { document.removeEventListener('keydown', onKeyDown); save(); if (ro) ro.disconnect(); if (active === d) active = null; fontLoads.cb = null; d.remove(); });
     renderPanel(); d.showModal(); layout(); ro = new ResizeObserver(function () { if (Math.abs(canvas.clientWidth / S.zoom - (wrap.clientWidth - 2)) > 2) layout(); }); ro.observe(wrap);
     status('اختر أداة من الأعلى ثم اكتب أو ارسم. بإصبعين تتنقل في المساحة.');
     FONTS.slice(0, 2).forEach(function (f) { fontReady(f[0], false); });

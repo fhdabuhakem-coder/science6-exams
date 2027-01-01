@@ -23,8 +23,15 @@
 .xb-f{border:1px solid #cfdde6;border-radius:8px;margin:5px 0;padding:4px 8px;display:flex;flex-wrap:wrap;gap:5px;align-items:center}.xb-f legend{font-weight:700;font-size:13px;padding:0 4px}
 .xb-prev{min-height:34px;padding:4px 8px;border:1px dashed #9db;border-radius:8px;direction:rtl;overflow:auto}
 .xb-st{margin:0;font-size:13px;color:#345;min-height:18px}
-.xb-wrap{flex:1;min-height:160px;overflow:auto;border:1px solid #8da9bb;border-radius:8px;background:#e9eff3;-webkit-overflow-scrolling:touch}
-.xb-wrap canvas{display:block;touch-action:none;cursor:crosshair}
+.xb-wrap{flex:1;min-height:160px;overflow:auto;border:1px solid #c6d6df;border-radius:10px;background:linear-gradient(180deg,#e9eff3,#dfe8ee);-webkit-overflow-scrolling:touch;padding:12px 0 16px;box-sizing:border-box}
+.xb-page{position:relative;margin:0 auto;border-radius:8px;overflow:hidden;background:#fffdf7;box-shadow:0 10px 26px rgba(23,59,96,.22),0 2px 5px rgba(23,59,96,.14),0 0 0 1px #d6e2e8;box-sizing:content-box}
+.xb-note-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 16px 8px;border-bottom:1px solid #e3edf3;background:#fffdf7;box-sizing:border-box}
+.xb .xb-note-head input{border:0!important;background:transparent!important;box-shadow:none!important;outline:none;min-height:0!important;padding:2px 4px!important;border-radius:4px!important;color:#1b3f5e;margin:0!important}
+.xb .xb-note-title{flex:1;min-width:0;font-size:17px!important;font-weight:800!important;font-family:inherit}
+.xb .xb-note-title::placeholder{color:#8aa0ae;font-weight:600}
+.xb .xb-note-date{flex:0 0 auto;width:136px!important;font-size:12.5px!important;color:#6d8494!important;text-align:left;direction:ltr}
+.xb .xb-note-head input:focus{background:rgba(10,132,255,.06)!important;box-shadow:0 0 0 2px rgba(10,132,255,.22)!important}
+.xb-wrap canvas{display:block;touch-action:none;cursor:crosshair;border-radius:0}
 @media(max-width:560px){.xb{height:100dvh;max-height:100dvh;border-radius:0;padding:4px;gap:3px}.xb button{min-height:34px;font-size:13px;padding:2px 7px}.xb-panel{max-height:38%}.xb-prob{max-height:8%;font-size:12px}.xb-h strong{font-size:14px}.xb-hb{gap:3px}.xb-st{font-size:12px;min-height:0}}
 @media print{.xb{display:none!important}}
 .xb .pri{font-weight:800;min-height:44px;white-space:nowrap}.xb button:disabled{opacity:.55;cursor:wait}
@@ -34,3 +41,5 @@
 /* Keep the tools compact even when a subject has full-width input styling. */
 .xb select{width:auto;max-width:100%;flex:0 1 auto}.xb .xb-c[aria-pressed=true]{background:var(--c)}.xb input[type=range]{width:min(140px,35vw)}
 @media(max-width:560px){.xb-r{gap:4px}.xb-r label{font-size:12px}.xb-f{gap:4px}.xb-f input:not([type=checkbox]){max-width:110px;width:auto}.xb .xb-hb button{min-height:40px}}
+@media(max-width:560px){.xb-wrap{padding:7px 0 10px}.xb-page{border-radius:5px}.xb-note-head{padding:6px 10px 5px;gap:6px}.xb .xb-note-title{font-size:15px!important}.xb .xb-note-date{width:104px!important;font-size:11.5px!important}}
+.xb-wrap canvas:focus{outline:2px solid #0a84ff;outline-offset:-2px}
