@@ -78,7 +78,7 @@
   function pgText(pg) { return pg == null ? '' : (/خارج/.test(String(pg)) ? 'خارج المقرر' : 'ص ' + ar(String(pg).replace(/\s*[-–]\s*/g, '–'))); }
   function lessonById(id) { for (var i = 0; i < LES.length; i++) if (LES[i].id === id) return LES[i]; return id === 'out' ? OUT : NA; }
   function examById(id) { for (var i = 0; i < EX.length; i++) if (EX[i].id === id) return EX[i]; return null; }
-  function exNum(ex) { return ar(parseInt(ex.id, 10)) + (ex.school?' - نموذج من مدرسة ('+ex.school+')':''); }
+  function exNum(ex) { return ar(parseInt(ex.id, 10)) + (ex.label?' - '+ex.label:ex.school?' - نموذج من مدرسة ('+ex.school+')':''); }
 
   /* ---------- وحدات التصحيح ---------- */
   function units(ex) {
