@@ -441,6 +441,7 @@
     el.id='paperReport';el.dir='rtl';el.textContent=ev.target.nextElementSibling.textContent;
     document.body.appendChild(el);window.print();el.remove();
   });
+  function cloudCard() { return '<div class="card"><h3>☁️ الحفظ السحابي والنسخ الاحتياطي</h3><div id="cloud-root"></div></div>'; }
   function homeView() {
     var h = '<h2>قسم الأسئلة</h2><div class="card"><label for="nm"><b>اسم الطالب</b></label><input type="text" id="nm" value="' + esc(S.name) + '" placeholder="اكتب اسمك هنا" autocomplete="name"><div class="muted">يُحفظ الحل والمسودة على هذا الجهاز، ويمكن استئنافها بعد إعادة فتح الصفحة.</div><label for="timer"><b>مدة الاختبار (دقائق — اختياري)</b></label><input type="number" id="timer" class="timer-field" min="0" max="180" value="' + (S.timerMin || '') + '" placeholder="بدون مؤقت"><div class="muted">اتركه فارغًا أو ٠ لبدون مؤقت. عند انتهاء الوقت يُنهى الحل تلقائيًا ويُحفظ.</div><label for="recipient"><b>بريد ولي الأمر أو المعلم (اختياري)</b></label><input style="width:100%;padding:10px" type="email" dir="ltr" id="recipient" autocomplete="off" value="' + esc(recipient) + '" placeholder="name@example.com"><div class="muted">يبقى البريد حتى تحديث الصفحة. راجع العنوان قبل إرسال الحل.</div><div id="nmerr" class="note" hidden>اكتب اسم الطالب أولاً ثم اختر النموذج.</div></div>';
     if(invited)h='<section class="card"><label for="nm">اسم الطالب أو رمزه</label><input type="text" maxlength="50" id="nm" value="'+esc(S.name)+'" '+(profile.name?'readonly':'')+'><p id="nmerr" hidden>اكتب اسمك أولًا</p></section>';
@@ -455,7 +456,7 @@
         '<div class="row"><button class="btn sm" data-act="start" data-ex="' + ex.id + '">' + (rs ? 'أعد الحل' : 'ابدأ الحل') + '</button>' +
         (att ? '<button class="btn alt sm" data-act="viewres" data-ex="' + ex.id + '">' + 'عرض الحل والتصحيح' + '</button>' : '') + '</div>'+(invited?'':'<div style="margin-top:10px">'+files(ex.id)+'</div>')+'</div>';
     }).join('') + '</div>';
-    return h + (invited?'': '<div class="card builder-entry"><h3>اختبارات ذكية</h3><div class="row"><button class="btn" data-exam-builder="builder">إنشاء اختبار مخصص</button><button class="btn alt" data-exam-builder="errors">اختبار من أخطاء الطالب</button></div></div>');
+    return h + (invited?'': '<div class="card builder-entry"><h3>اختبارات ذكية</h3><div class="row"><button class="btn" data-exam-builder="builder">إنشاء اختبار مخصص</button><button class="btn alt" data-exam-builder="errors">اختبار من أخطاء الطالب</button></div></div>' + cloudCard());
   }
   function examView() {
     var c = S.cur, ex = examById(c.id), tot = units(ex).length;
@@ -508,10 +509,25 @@
       '<div class="card hero"><div class="lvl" style="color:var(--ok)">أحسنت يا ' + esc(att.name) + '!</div><div>أنهيت النموذج. يمكنك إرسال إجاباتك إلى ولي الأمر أو المعلم.</div></div>' +
       aidBox(att)+accessBox(true)+sendPanel('submit') + '<div class="card"><h3>رمز الإجابات</h3><div class="muted">إن لم يصل البريد، انسخ هذا الرمز وأرسله بأي وسيلة، فهو كل ما يحتاجه المشرف للتصحيح.</div><textarea readonly id="codebox" dir="ltr" style="font-size:13px">' + esc(encodeAtt(att)) + '</textarea><div class="row" style="margin-top:6px"><button class="btn alt sm" data-act="copycode">نسخ الرمز</button></div><div id="cmsg" class="muted" role="status"></div></div>';
   }
+  function teacherDashboard() {
+    var ns = names();
+    if (!ns.length) return '<div class="card empty">لا توجد نتائج محفوظة على هذا الجهاز بعد. استورد «رمز إجابات» من طالب ليظهر هنا، أو حلّ نموذجًا على هذا الجهاز.</div>';
+    var h = '<div class="card"><h3>الطلاب على هذا الجهاز</h3>';
+    ns.forEach(function (n) {
+      var d = reportData(n), lv = level(d.pct), weak = guidance(d.byL).slice(0, 2);
+      h += '<div class="lrow" style="grid-template-columns:1fr 92px"><div class="nm">' + esc(n) + ' <span class="chip ' + (d.pct >= 80 ? 'ok' : d.pct >= 50 ? 'warn' : 'bad') + '">' + ar(d.pct) + '٪</span><div class="muted">نماذج: ' + ar(d.rows.length) + (weak.length ? ' · الأضعف: ' + weak.map(function (x) { return esc(x.les.ln); }).join('، ') : '') + '</div></div><button class="btn alt sm" data-teacher-view="' + esc(n) + '">عرض التقرير</button></div>';
+    });
+    return h + '</div>';
+  }
+  function teacherImportCard() {
+    return '<div class="card"><h3>استيراد نتيجة طالب (رمز الإجابات)</h3><div class="muted">الصق «رمز الإجابات» الذي أرسله الطالب ليُضاف إلى لوحة المعلم وإلى تقرير الطالب على هذا الجهاز.</div><textarea id="teach-code" dir="ltr" placeholder="الصق الرمز هنا"></textarea><div class="row" style="margin-top:8px"><button class="btn" data-act="teach-import">استيراد</button></div><div id="teach-msg" class="muted" role="status"></div></div>';
+  }
   function supervisorView() {
     if(S.view==='review'&&REV){const wait=loading([REV.att.exam]);if(wait)return wait;}
     if (S.view === 'review' && REV) return resultView();
-    return '<h2>المشرف</h2><div class="card"><h3>إنشاء اختبار مخصص أو علاجي</h3><div class="row"><button class="btn" data-exam-builder="builder">اختيار الفصل والدروس والصفحات</button><button class="btn alt" data-exam-builder="errors">اختبار من أخطاء الطالب</button></div></div><div class="card"><b>تصحيح إجابات طالب</b><div class="muted">الصق «رمز الإجابات» الذي أرسله الطالب (من البريد أو الرسالة) ليظهر التصحيح والشرح والتوجيه، ويمكنك إرساله للطالب أو لولي أمره.</div><textarea id="codein" dir="ltr" placeholder="الصق الرمز هنا"></textarea><div class="row" style="margin-top:8px"><button class="btn" data-act="review">عرض التصحيح</button></div><div id="rvmsg" class="note" role="status" hidden></div></div>' +
+    const wait = loading(ATT.map(function (a) { return a.exam; })); if (wait) return wait;
+    return '<h2>المشرف / لوحة المعلم</h2>' + teacherDashboard() + teacherImportCard() +
+      '<div class="card"><h3>إنشاء اختبار مخصص أو علاجي</h3><div class="row"><button class="btn" data-exam-builder="builder">اختيار الفصل والدروس والصفحات</button><button class="btn alt" data-exam-builder="errors">اختبار من أخطاء الطالب</button></div></div><div class="card"><b>تصحيح إجابات طالب</b><div class="muted">الصق «رمز الإجابات» الذي أرسله الطالب (من البريد أو الرسالة) ليظهر التصحيح والشرح والتوجيه، ويمكنك إرساله للطالب أو لولي أمره.</div><textarea id="codein" dir="ltr" placeholder="الصق الرمز هنا"></textarea><div class="row" style="margin-top:8px"><button class="btn" data-act="review">عرض التصحيح</button></div><div id="rvmsg" class="note" role="status" hidden></div></div>' +
       '<div class="card"><b>الأسئلة محمية من التعديل</b><div class="muted">الأسئلة والإجابات مدمجة في ملفات الموقع، ولا يوجد في الصفحة أي زر لتعديلها أو حذفها أو إضافة غيرها. التغيير الوحيد يكون برفع نسخة جديدة من الملفات من صاحب الموقع.</div></div>';
   }
   function lessonsBlock(byL, withTips) {
@@ -592,7 +608,7 @@
     h += lessonsBlock(d.byL, true);
     h += '<div class="share-row"><button class="btn alt sm" data-act="report-share-copy">📋 نسخ ملخص التقرير</button><button class="btn alt sm" data-act="report-share-nav">📤 مشاركة التقرير</button><button class="btn alt sm" data-act="report-share-link">🔗 نسخ رابط تقريري</button></div>';
     h += '<div class="row" style="margin-top:12px">'+printable(reportText(S.rn,reportData(S.rn)))+'<button class="btn alt" data-act="copy">نسخ التقرير</button><button class="btn alt" data-act="clear">حذف نتائج هذا الطالب</button></div><div id="rmsg" class="muted" role="status"></div>';
-    return h + '<div class="card"><h3>🎯 بنك أخطاء الطالب</h3><div class="muted">يجمع تلقائيًا الأسئلة التي أخطأت فيها عبر كل النماذج، ويزيل ما أتقنته لاحقًا، ويولّد اختبارًا علاجيًا.</div><div class="row" style="margin-top:8px"><button class="btn" data-exam-builder="errors">افتح بنك الأخطاء</button></div></div>';
+    return h + '<div class="card"><h3>🎯 بنك أخطاء الطالب</h3><div class="muted">يجمع تلقائيًا الأسئلة التي أخطأت فيها عبر كل النماذج، ويزيل ما أتقنته لاحقًا، ويولّد اختبارًا علاجيًا.</div><div class="row" style="margin-top:8px"><button class="btn" data-exam-builder="errors">افتح بنك الأخطاء</button></div></div>' + cloudCard();
   }
 
   function shareView() {
@@ -626,6 +642,7 @@
     else if (S.view === 'share' && sharedResult) h = shareView();
     else h = homeView();
     $('#app').innerHTML=h;
+    if (window.Cloud) window.Cloud.mount($('#cloud-root'));
     syncTimer();
     if (keepScroll) window.scrollTo(0, y); else window.scrollTo(0, 0);
     snap();
@@ -688,6 +705,15 @@
       try { navigator.clipboard.writeText(txt).then(function () { m.textContent = 'تم نسخ التقرير، يمكنك لصقه في رسالة.'; }, function () { m.textContent = 'تعذّر النسخ تلقائياً.'; }); } catch (er2) { m.textContent = 'تعذّر النسخ تلقائياً.'; }
     } else if (a === 'clear') {
       var m2 = $('#rmsg'); m2.innerHTML = 'سيُحذف كل ما يخص «' + esc(S.rn) + '» من هذا المتصفح. <button class="btn sm" data-act="clear2">نعم، احذف</button>';
+    } else if (a === 'teach-import') {
+      var tc = (($('#teach-code') || {}).value || '').trim(), tm = $('#teach-msg');
+      if (!tc) { if (tm) tm.textContent = 'الصق رمز الإجابات أولاً.'; return; }
+      try {
+        var at = decodeAtt(tc); var old = attFor(at.name, at.exam); if (old) ATT.splice(ATT.indexOf(old), 1);
+        ATT.push(at); persist();
+        if (tm) tm.textContent = 'تمت إضافة نتيجة «' + at.name + '» — النموذج ' + exNum(examById(at.exam)) + '.';
+        render(false);
+      } catch (erx) { if (tm) tm.textContent = 'الرمز غير صحيح أو ناقص. انسخه كاملاً.'; }
     } else if (a === 'review') {
       var rm = $('#rvmsg');
       try { REV = { att: decodeAtt($('#codein').value) }; S.view = 'review'; S.rf = 'bad'; render(false); } catch (er3) { REV = null; rm.hidden = false; rm.textContent = 'الرمز غير صحيح أو ناقص. انسخه كاملاً كما وصل.'; }
@@ -900,6 +926,11 @@
   });
   var hot = window.claude && window.claude.hot;
   if (hot && hot.ready) hot.ready(function (d) { start(d && d.S ? d : null); }); else begin();
+  document.addEventListener('click', function (e) {
+    var tv = e.target.closest('[data-teacher-view]'); if (!tv) return;
+    S.tab = 'report'; S.rn = tv.dataset.teacherView; try { if (location.hash !== '#report') location.hash = 'report'; } catch (err) {}
+    render(false);
+  });
   var themeBtn = document.getElementById('themeToggle');
   if (themeBtn) {
     function applyTheme() { var t = document.documentElement.getAttribute('data-theme'); themeBtn.textContent = t === 'dark' ? '☀️' : '🌙'; themeBtn.title = t === 'dark' ? 'الوضع النهاري' : 'الوضع الليلي'; }
