@@ -103,3 +103,16 @@ button:disabled{opacity:.6}
 .credit span{color:#ffe4a6;font-size:15px;font-weight:500}
 .credit strong{display:block;font-size:clamp(16px,4.6vw,21px);font-weight:800}
 @media(prefers-color-scheme:dark){.top:has(.credit){background:linear-gradient(135deg,#093f3d,#106b64)}}
+:root[data-theme="dark"]{--bg:#141a19;--card:#1c2524;--ink:#eaf1ef;--mute:#9db0ad;--line:#32403e;--pri:#4fc3bb;--pri-d:#8fe0d9;--pri-l:#1d3a38;--ok:#6fd08c;--ok-l:#1b3324;--bad:#ff8a80;--bad-l:#3b1f1d;--warn:#f0b84d;--warn-l:#3a2d12}
+:root[data-theme="light"]{--bg:#f6f3ec;--card:#fffdf8;--ink:#1d2b2a;--mute:#5f6e6c;--line:#e2dccd;--pri:#0f6e6a;--pri-d:#0a4d4a;--pri-l:#dff1ef;--ok:#1b7a3d;--ok-l:#e4f4e8;--bad:#b3261e;--bad-l:#fbe9e7;--warn:#9a5b00;--warn-l:#fdf1d8}
+.theme-toggle{position:fixed;bottom:16px;inset-inline-start:16px;z-index:40;width:52px;height:52px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:24px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.timer{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-variant-numeric:tabular-nums;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:2px 12px;font-size:17px;white-space:nowrap}
+.timer.danger{color:var(--bad);border-color:var(--bad);background:var(--bad-l)}
+.timer.warn{color:var(--warn);border-color:var(--warn);background:var(--warn-l)}
+.mastery-donut{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:center}
+.mastery-donut .ring{width:118px;height:118px;flex:none;color:var(--ink)}
+.mastery-donut .meta{text-align:center;max-width:260px}
+.mastery-donut svg{display:block;width:118px;height:118px}
+.share-row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px}
+input[type=number]{font:inherit;font-size:17px;padding:8px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:130px}
+@media (max-width:520px){.mastery-donut .ring{width:92px;height:92px}.mastery-donut svg{width:92px;height:92px}.theme-toggle{width:46px;height:46px;font-size:21px}}

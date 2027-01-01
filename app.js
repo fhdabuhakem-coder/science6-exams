@@ -194,10 +194,40 @@
     return t;
   }
 
+  function donut(pct) {
+    var cc = level(pct).c === 'h' ? 'var(--ok)' : level(pct).c === 'm' ? '#d99a1a' : 'var(--bad)';
+    var R = 54, C = 2 * Math.PI * R, off = C * (1 - pct / 100);
+    return '<svg class="donut" viewBox="0 0 128 128" role="img" aria-label="' + ar(pct) + ' بالمئة"><circle cx="64" cy="64" r="' + R + '" fill="none" stroke="var(--line)" stroke-width="12"/><circle cx="64" cy="64" r="' + R + '" fill="none" stroke="' + cc + '" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + C + '" stroke-dashoffset="' + off + '" transform="rotate(-90 64 64)"/><text x="64" y="72" text-anchor="middle" font-size="30" font-weight="800" fill="currentColor">' + ar(pct) + '٪</text></svg>';
+  }
+  function shareResult(att, ex, r) { return { v: 2, n: String(att.name || '').slice(0, 60), m: ex.id, pct: r.pct, ok: r.ok, bad: r.bad, tot: r.tot }; }
+  function b64u(s) { try { return btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); } catch (e) { return ''; } }
+  function unb64u(s) { s = String(s).replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return decodeURIComponent(escape(atob(s))); }
+  function encodeShare(att, ex, r) { return b64u(JSON.stringify(shareResult(att, ex, r))); }
+  function reportShareObj(name, d) { return { v: 3, n: String(name || '').slice(0, 60), pct: d.pct, ok: d.ok, bad: d.tot - d.ok, tot: d.tot, models: d.rows.length }; }
+  function encodeReportShare(name, d) { return b64u(JSON.stringify(reportShareObj(name, d))); }
+  function decodeShare(c) { var o = JSON.parse(unb64u(c)); if (!o || (o.v !== 2 && o.v !== 3)) throw new Error('bad'); if (o.v === 2 && !examById(o.m)) throw new Error('bad'); return o; }
+  function shortResultText(att, ex, r) { var lv = level(r.pct); return 'نتيجة ' + att.name + ' - النموذج ' + exNum(ex) + '\n' + ar(r.pct) + '٪ (' + lv.n + ') — صحيحة ' + ar(r.ok) + ' • خاطئة ' + ar(r.bad) + ' من ' + ar(r.tot) + '\n\nمن موقع نماذج الاختبارات: ' + location.origin + location.pathname; }
+  function shortReportText(name, d) { var lv = level(d.pct); return 'تقرير ' + name + '\nالنماذج المحلولة: ' + ar(d.rows.length) + '\nالنسبة العامة: ' + ar(d.pct) + '٪ (' + lv.n + ') — صحيحة ' + ar(d.ok) + ' • خاطئة ' + ar(d.tot - d.ok) + '\n\nمن موقع نماذج الاختبارات: ' + location.origin + location.pathname; }
+  function timerRemain(c) { return Math.max(0, (c.limit || 0) - (Date.now() - (c.t0 || 0))); }
+  function timerText(ms) { var s = Math.max(0, Math.ceil(ms / 1000)), m = Math.floor(s / 60), r = s % 60; return ar(m) + ':' + ('0' + r).slice(-2); }
+  function syncTimer() {
+    if (timerId) { clearInterval(timerId); timerId = null; }
+    var c = S.cur, el = c && c.limit ? $('#timer') : null;
+    if (!el) { var w = $('#timerWrap'); if (w) w.remove(); return; }
+    function tick() {
+      if (!S.cur || S.cur !== c) { if (timerId) { clearInterval(timerId); timerId = null; } return; }
+      var e = $('#timer'); if (!e) { if (timerId) { clearInterval(timerId); timerId = null; } return; }
+      var ms = timerRemain(c); e.textContent = timerText(ms);
+      var w = $('#timerWrap'); if (w) w.className = 'timer' + (ms < 60000 ? ' danger' : ms < 300000 ? ' warn' : '');
+      if (ms <= 0) { if (timerId) { clearInterval(timerId); timerId = null; } finish(true); }
+    }
+    tick(); timerId = setInterval(tick, 1000);
+  }
   /* ---------- الحالة ---------- */
-  var S = { tab: 'questions', name: '', cur: null, resId: null, rf: 'bad', aex: '01', alf: 'all', rn: '' };
+  var S = { tab: 'questions', name: '', cur: null, resId: null, rf: 'bad', aex: '01', alf: 'all', rn: '', timerMin: 0 };
   var ATT = [];
-  try { ATT = JSON.parse(localStorage.getItem(STORE) || '[]') || []; S.name = localStorage.getItem(STORE + '-name') || ''; } catch (e) { ATT = []; }
+  var timerId = null, sharedResult = null;
+  try { ATT = JSON.parse(localStorage.getItem(STORE) || '[]') || []; S.name = localStorage.getItem(STORE + '-name') || ''; S.timerMin = Math.max(0, parseInt(localStorage.getItem(STORE + '-timer') || '0', 10) || 0); } catch (e) { ATT = []; }
   function persist() { if(invited)return;
     try { localStorage.setItem(STORE, JSON.stringify(ATT)); localStorage.setItem(STORE + '-name', S.name || ''); } catch (e) { /* التخزين غير متاح */ }
     snap();
@@ -412,7 +442,7 @@
     document.body.appendChild(el);window.print();el.remove();
   });
   function homeView() {
-    var h = '<h2>قسم الأسئلة</h2><div class="card"><label for="nm"><b>اسم الطالب</b></label><input type="text" id="nm" value="' + esc(S.name) + '" placeholder="اكتب اسمك هنا" autocomplete="name"><div class="muted">يُحفظ الحل والمسودة على هذا الجهاز، ويمكن استئنافها بعد إعادة فتح الصفحة.</div><label for="recipient"><b>بريد ولي الأمر أو المعلم (اختياري)</b></label><input style="width:100%;padding:10px" type="email" dir="ltr" id="recipient" autocomplete="off" value="' + esc(recipient) + '" placeholder="name@example.com"><div class="muted">يبقى البريد حتى تحديث الصفحة. راجع العنوان قبل إرسال الحل.</div><div id="nmerr" class="note" hidden>اكتب اسم الطالب أولاً ثم اختر النموذج.</div></div>';
+    var h = '<h2>قسم الأسئلة</h2><div class="card"><label for="nm"><b>اسم الطالب</b></label><input type="text" id="nm" value="' + esc(S.name) + '" placeholder="اكتب اسمك هنا" autocomplete="name"><div class="muted">يُحفظ الحل والمسودة على هذا الجهاز، ويمكن استئنافها بعد إعادة فتح الصفحة.</div><label for="timer"><b>مدة الاختبار (دقائق — اختياري)</b></label><input type="number" id="timer" class="timer-field" min="0" max="180" value="' + (S.timerMin || '') + '" placeholder="بدون مؤقت"><div class="muted">اتركه فارغًا أو ٠ لبدون مؤقت. عند انتهاء الوقت يُنهى الحل تلقائيًا ويُحفظ.</div><label for="recipient"><b>بريد ولي الأمر أو المعلم (اختياري)</b></label><input style="width:100%;padding:10px" type="email" dir="ltr" id="recipient" autocomplete="off" value="' + esc(recipient) + '" placeholder="name@example.com"><div class="muted">يبقى البريد حتى تحديث الصفحة. راجع العنوان قبل إرسال الحل.</div><div id="nmerr" class="note" hidden>اكتب اسم الطالب أولاً ثم اختر النموذج.</div></div>';
     if(invited)h='<section class="card"><label for="nm">اسم الطالب أو رمزه</label><input type="text" maxlength="50" id="nm" value="'+esc(S.name)+'" '+(profile.name?'readonly':'')+'><p id="nmerr" hidden>اكتب اسمك أولًا</p></section>';
     h=banner()+h;
     const model=!invited&&EX.find(e=>e.id===params.get('model'));
@@ -429,7 +459,7 @@
   }
   function examView() {
     var c = S.cur, ex = examById(c.id), tot = units(ex).length;
-    var h = '<div class="row" style="justify-content:space-between"><h2>النموذج ' + exNum(ex) + ' - ' + esc(S.name) + '</h2><button class="btn alt sm" data-act="home">رجوع للنماذج</button></div>';
+    var h = '<div class="row" style="justify-content:space-between"><h2>النموذج ' + exNum(ex) + ' - ' + esc(S.name) + '</h2>' + (c.limit ? '<span id="timerWrap" class="timer">⏱️ <span id="timer">--:--</span></span>' : '') + '<button class="btn alt sm" data-act="home">رجوع للنماذج</button></div>';
     h+='<div class="aidIntro">'+(helpOn?'اختر إجابتك بالضغط عليها. في التدريب الحر: تلميح وشرح وحذف خيار لكل سؤال. في رابط الاختبار المخصص تُحترم إعدادات المشرف. لا تُخصم درجات.':'المساعدات غير متاحة لهذا النموذج.')+'</div>';
     h += '<div class="prog">'+(helpOn?'<div id="helpLeft" role="status">'+helpCount()+'</div>':'')+'<div class="row" style="justify-content:space-between"><span>أجبت عن <b id="pc">' + ar(answeredCount(ex, c.ans)) + '</b> من ' + ar(tot) + '</span></div><div class="bar"><i id="pb" style="width:' + Math.round(answeredCount(ex, c.ans) / tot * 100) + '%"></i></div></div>';
     ex.sections.forEach(function (s) {
@@ -456,8 +486,9 @@
     if (!att) { S.view = null; return homeView(); }
     var r = result(ex, att), lv = level(r.pct);
     var h = '<div class="row" style="justify-content:space-between"><h2>نتيجة ' + esc(att.name) + ' - النموذج ' + exNum(ex) + '</h2><button class="btn alt sm" data-act="home">' + (S.tab === 'supervisor' ? 'رمز آخر' : 'رجوع للنماذج') + '</button></div>';
-    h += '<div class="card hero"><div class="big">' + ar(r.pct) + '٪</div><div class="lvl" style="color:var(--' + (lv.c === 'h' ? 'ok' : lv.c === 'm' ? 'warn' : 'bad') + ')">' + lv.n + '</div><div>' + esc(lv.t) + '</div>' +
+    h += '<div class="card hero"><div class="mastery-donut" style="justify-content:center"><div class="ring">' + donut(r.pct) + '</div><div class="meta"><div class="lvl" style="color:var(--' + (lv.c === 'h' ? 'ok' : lv.c === 'm' ? 'warn' : 'bad') + ')">' + lv.n + '</div><div>' + esc(lv.t) + '</div></div></div>' +
       '<div class="stats"><span class="stat">صحيحة: ' + ar(r.ok) + '</span><span class="stat">خاطئة: ' + ar(r.bad) + '</span>' + (r.pend ? '<span class="stat">بانتظار تقييمك: ' + ar(r.pend) + '</span>' : '') + '</div>' +
+      '<div class="share-row"><button class="btn alt sm" data-act="share-copy">📋 نسخ ملخص النتيجة</button><button class="btn alt sm" data-act="share-nav">📤 مشاركة</button><button class="btn alt sm" data-act="share-link">🔗 نسخ رابط النتيجة</button></div>' +
       (r.pend ? '<div class="note">' + ar(r.pend) + ' بنداً مقالياً لم يُحسب بعد. قيّم إجابتك بنفسك في قسم «أسئلتك» أدناه لتكتمل النتيجة.</div>' : '') + '</div>';
     h += personal(att,ex,r)+aidBox(att)+lessonsBlock(r.byL, true);
     h += '<h2>أسئلتك</h2><div class="tabs"><button data-act="rf" data-v="bad" aria-pressed="' + (S.rf === 'bad') + '">الأخطاء وما ينتظر التقييم</button><button data-act="rf" data-v="all" aria-pressed="' + (S.rf === 'all') + '">كل الأسئلة</button></div>';
@@ -469,7 +500,7 @@
     });
     if (!n) h += '<div class="card empty">ما شاء الله! لا توجد أخطاء في هذا النموذج.</div>';
     h += sendPanel('result');
-    return h + (invited?'':'<div class="card"><button class="btn" data-exam-builder="errors">🎯 تدريب من أخطاء الطالب</button></div>');
+    return h + (invited?'':'<div class="card"><h3>🎯 بنك أخطائك</h3><div class="muted">أعد حل الأسئلة التي أخطأت فيها فقط حتى تتقنها.</div><div class="row" style="margin-top:8px"><button class="btn" data-exam-builder="errors">أعد حل أخطائي الآن</button></div></div>');
   }
   function sentView() {
     var att = attFor(S.name, S.resId), ex = examById(S.resId); if (!att) return homeView();
@@ -554,15 +585,25 @@
     if (!ns.length) return h + '<div class="card empty">لا توجد نتائج بعد. حُلّ نموذجاً من قسم «الأسئلة» وسيظهر تقريرك هنا.</div>';
     var d = reportData(S.rn), lv = level(d.pct);
     h += '<div class="card"><label for="rn"><b>الطالب</b></label><select id="rn">' + ns.map(function (n) { return '<option' + (n === S.rn ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select></div>';
-    h += '<div class="card hero"><div class="muted">النسبة العامة في ' + ar(d.rows.length) + ' من ' + ar(EX.length) + ' نماذج</div><div class="big">' + ar(d.pct) + '٪</div><div class="lvl">' + lv.n + '</div><div>' + esc(lv.t) + '</div></div>';
+    h += '<div class="card hero"><div class="muted">النسبة العامة في ' + ar(d.rows.length) + ' من ' + ar(EX.length) + ' نماذج</div><div class="mastery-donut" style="justify-content:center"><div class="ring">' + donut(d.pct) + '</div><div class="meta"><div class="lvl">' + lv.n + '</div><div>' + esc(lv.t) + '</div></div></div></div>';
     h += '<div class="card"><h3>النماذج المحلولة</h3>' + d.rows.map(function (x) {
       return '<div class="lrow"><div class="nm">النموذج ' + exNum(x.ex) + '</div><div class="bar"><i class="' + barCls(x.r.pct) + '" style="width:' + x.r.pct + '%"></i></div><b>' + ar(x.r.pct) + '٪</b></div>'+aidBox(x.att);
     }).join('') + '</div>';
     h += lessonsBlock(d.byL, true);
+    h += '<div class="share-row"><button class="btn alt sm" data-act="report-share-copy">📋 نسخ ملخص التقرير</button><button class="btn alt sm" data-act="report-share-nav">📤 مشاركة التقرير</button><button class="btn alt sm" data-act="report-share-link">🔗 نسخ رابط تقريري</button></div>';
     h += '<div class="row" style="margin-top:12px">'+printable(reportText(S.rn,reportData(S.rn)))+'<button class="btn alt" data-act="copy">نسخ التقرير</button><button class="btn alt" data-act="clear">حذف نتائج هذا الطالب</button></div><div id="rmsg" class="muted" role="status"></div>';
-    return h + '<div class="card"><button class="btn" data-exam-builder="errors">🎯 إنشاء اختبار من الأخطاء</button></div>';
+    return h + '<div class="card"><h3>🎯 بنك أخطاء الطالب</h3><div class="muted">يجمع تلقائيًا الأسئلة التي أخطأت فيها عبر كل النماذج، ويزيل ما أتقنته لاحقًا، ويولّد اختبارًا علاجيًا.</div><div class="row" style="margin-top:8px"><button class="btn" data-exam-builder="errors">افتح بنك الأخطاء</button></div></div>';
   }
 
+  function shareView() {
+    var o = sharedResult, lv = level(o.pct);
+    var title = o.v === 3 ? 'تقرير الطالب' : 'نتيجة مشاركة';
+    var sub = o.v === 3 ? 'تقرير ' + esc(o.n) + ' — ' + ar(o.models) + ' نماذج محلولة' : 'نتيجة ' + esc(o.n) + ' — النموذج ' + exNum(examById(o.m));
+    return '<div class="row" style="justify-content:space-between"><h2>' + title + '</h2><button class="btn alt sm" data-act="home">فتح الموقع</button></div>' +
+      '<div class="card hero"><div class="muted">' + sub + '</div><div class="mastery-donut" style="justify-content:center"><div class="ring">' + donut(o.pct) + '</div><div class="meta"><div class="lvl">' + lv.n + '</div><div>' + esc(lv.t) + '</div></div></div>' +
+      '<div class="stats"><span class="stat">صحيحة: ' + ar(o.ok) + '</span><span class="stat">خاطئة: ' + ar(o.bad) + '</span><span class="stat">الأسئلة: ' + ar(o.tot) + '</span></div></div>' +
+      '<div class="card"><div class="muted">هذه نتيجة شاركها الطالب من موقع نماذج الاختبارات. لم تُضمَّن الإجابات حفاظًا على الخصوصية.</div></div>';
+  }
   /* ---------- الرسم والأحداث ---------- */
   var NAV = [['questions','الأسئلة'],['answers','الإجابات'],['report','تقرير الطالب'],['supervisor','المشرف']];
   function render(keepScroll) {
@@ -582,8 +623,10 @@
     else if (S.cur) h = examView();
     else if (S.view === 'result' && KEYS_OK) h = resultView();
     else if (S.view === 'result' || S.view === 'sent') h = sentView();
+    else if (S.view === 'share' && sharedResult) h = shareView();
     else h = homeView();
     $('#app').innerHTML=h;
+    syncTimer();
     if (keepScroll) window.scrollTo(0, y); else window.scrollTo(0, 0);
     snap();
   }
@@ -631,7 +674,7 @@
     if (a === 'start') {
       var nm = (($('#nm') || {}).value || '').trim(); S.name = nm;
       if (!nm) { var er = $('#nmerr'); if (er) er.hidden = false; var inp = $('#nm'); if (inp) inp.focus(); return; }
-      let draft=null;if(!invited)try{draft=JSON.parse(localStorage.getItem(STORE+'-draft')||'null')}catch(e){};if(draft&&draft.id===t.dataset.ex&&draft.name===nm&&draft.ans&&draft.aids&&confirm('توجد محاولة غير مكتملة. هل ترغب باستئنافها؟'))S.cur=draft;else{if(draft&&!confirm('سيتم بدء محاولة جديدة بدل المسودة السابقة. هل تتابع؟'))return;S.cur = { id: t.dataset.ex, name: nm, ans: {}, aids:helpOn?{}:{off:true} };} S.view = null; persist(); render(false);
+      let draft=null;if(!invited)try{draft=JSON.parse(localStorage.getItem(STORE+'-draft')||'null')}catch(e){};if(draft&&draft.id===t.dataset.ex&&draft.name===nm&&draft.ans&&draft.aids&&confirm('توجد محاولة غير مكتملة. هل ترغب باستئنافها؟'))S.cur=draft;else{if(draft&&!confirm('سيتم بدء محاولة جديدة بدل المسودة السابقة. هل تتابع؟'))return;S.cur = { id: t.dataset.ex, name: nm, ans: {}, aids:helpOn?{}:{off:true} };} if(!invited){var _tv=parseInt((($('#timer')||{}).value||'0'),10)||0; S.timerMin=_tv; try{localStorage.setItem(STORE+'-timer',String(_tv));}catch(e){} if(!S.cur.t0){S.cur.t0=Date.now();S.cur.limit=_tv*60000;}} S.view = null; persist(); render(false);
     } else if (a === 'home') { if(S.cur&&!confirm('هل تريد ترك المحاولة؟ ستُحفظ مؤقتًا ويمكنك استئنافها عند إعادة فتح الصفحة.'))return; if(S.cur)snap();S.cur = null; S.view = null; REV = null; render(false); }
     else if (a === 'back') { render(true); }
     else if (a === 'finish') finish(!!t.dataset.force);
@@ -653,6 +696,16 @@
     } else if (a === 'copycode') {
       var cb = $('#codebox'), cm = $('#cmsg'); cb.select();
       try { navigator.clipboard.writeText(cb.value).then(function () { cm.textContent = 'تم نسخ الرمز.'; }, function () { cm.textContent = 'حدّد الرمز وانسخه يدوياً.'; }); } catch (er4) { cm.textContent = 'حدّد الرمز وانسخه يدوياً.'; }
+    } else if (a === 'share-copy' || a === 'share-nav' || a === 'share-link') {
+      var att3 = curAtt(), ex3 = examById(att3.exam), r3 = result(ex3, att3);
+      if (a === 'share-link') { var url3 = location.origin + location.pathname + '?r=' + encodeShare(att3, ex3, r3); try { navigator.clipboard.writeText(url3).then(function () { var mm = $('#rmsg') || $('#mst'); if (mm) mm.textContent = 'تم نسخ رابط النتيجة.'; }, function () { prompt('انسخ رابط النتيجة', url3); }); } catch (er6) { prompt('انسخ رابط النتيجة', url3); } }
+      else if (a === 'share-nav') { var txt3 = shortResultText(att3, ex3, r3); if (navigator.share) { navigator.share({ title: 'نتيجة ' + att3.name + ' - النموذج ' + exNum(ex3), text: txt3 }).catch(function () {}); } else { try { navigator.clipboard.writeText(txt3); var mm3 = $('#rmsg') || $('#mst'); if (mm3) mm3.textContent = 'تم نسخ الملخص (جهازك لا يدعم المشاركة المباشرة).'; } catch (er7) {} } }
+      else { var txt4 = shortResultText(att3, ex3, r3); try { navigator.clipboard.writeText(txt4).then(function () { var mm4 = $('#rmsg') || $('#mst'); if (mm4) mm4.textContent = 'تم نسخ ملخص النتيجة.'; }, function () { prompt('انسخ ملخص النتيجة', txt4); }); } catch (er8) { prompt('انسخ ملخص النتيجة', txt4); } }
+    } else if (a === 'report-share-copy' || a === 'report-share-nav' || a === 'report-share-link') {
+      var nm4 = S.rn, d4 = reportData(nm4);
+      if (a === 'report-share-link') { var url4 = location.origin + location.pathname + '?r=' + encodeReportShare(nm4, d4); try { navigator.clipboard.writeText(url4).then(function () { var mm4 = $('#rmsg'); if (mm4) mm4.textContent = 'تم نسخ رابط تقريرك.'; }, function () { prompt('انسخ رابط تقريرك', url4); }); } catch (er9) { prompt('انسخ رابط تقريرك', url4); } }
+      else if (a === 'report-share-nav') { var txt5 = shortReportText(nm4, d4); if (navigator.share) { navigator.share({ title: 'تقرير ' + nm4, text: txt5 }).catch(function () {}); } else { try { navigator.clipboard.writeText(txt5); var mm5 = $('#rmsg'); if (mm5) mm5.textContent = 'تم نسخ ملخص التقرير.'; } catch (er10) {} } }
+      else { var txt6 = shortReportText(nm4, d4); try { navigator.clipboard.writeText(txt6).then(function () { var mm6 = $('#rmsg'); if (mm6) mm6.textContent = 'تم نسخ ملخص التقرير.'; }, function () { prompt('انسخ ملخص التقرير', txt6); }); } catch (er11) { prompt('انسخ ملخص التقرير', txt6); } }
     } else if (a === 'mail') {
       sendMail(t.dataset.kind);
     } else if (a === 'clear2') {
@@ -671,6 +724,7 @@
     if (el.id === 'alf') { S.alf = el.value; render(false); }
     else if (el.id === 'rn') { S.rn = el.value; render(false); }
     else if (el.id === 'nm') { S.name = el.value.trim(); persist(); }
+    else if (el.id === 'timer') { S.timerMin = Math.max(0, parseInt(el.value, 10) || 0); try { localStorage.setItem(STORE + '-timer', String(S.timerMin)); } catch (e) {} }
     else onInput(e);
   });
   window.addEventListener('hashchange', function () { if(invited)return;page='home';
@@ -679,9 +733,12 @@
 
   function start(d) {
     if (d && d.S) { S = d.S; if (d.ATT) ATT = d.ATT; }
-    if(!invited&&!S.cur)try{const dr=JSON.parse(localStorage.getItem(STORE+'-draft')||'null');if(dr&&examById(dr.id)&&(!params.get('model')||params.get('model')===dr.id)&&typeof dr.name==='string'&&dr.ans&&dr.aids){S.cur=dr;S.name=dr.name;}}catch(e){}
+    var fromShare = !invited && !d && !!params.get('r');
+    if (fromShare) { try { sharedResult = decodeShare(params.get('r')); S.view = 'share'; S.cur = null; } catch (e) { sharedResult = null; } }
+    if(!invited&&!S.cur&&!fromShare)try{const dr=JSON.parse(localStorage.getItem(STORE+'-draft')||'null');if(dr&&examById(dr.id)&&(!params.get('model')||params.get('model')===dr.id)&&typeof dr.name==='string'&&dr.ans&&dr.aids){S.cur=dr;S.name=dr.name;}}catch(e){}
     var h = location.hash.replace('#', ''); if (['questions', 'answers', 'report', 'supervisor'].indexOf(h) >= 0) S.tab = h;
     if(S.tab==='answers'&&examById(params.get('model')))S.aex=params.get('model');
+    if (S.view === 'share' && !sharedResult) S.view = null;
     render(false);
   }
   const endpoint=CFG.EXAM_API, params=new URLSearchParams(location.search), test=params.get('test'), manual=params.has('practiceLink'), invited=!!test||manual;
@@ -843,4 +900,10 @@
   });
   var hot = window.claude && window.claude.hot;
   if (hot && hot.ready) hot.ready(function (d) { start(d && d.S ? d : null); }); else begin();
+  var themeBtn = document.getElementById('themeToggle');
+  if (themeBtn) {
+    function applyTheme() { var t = document.documentElement.getAttribute('data-theme'); themeBtn.textContent = t === 'dark' ? '☀️' : '🌙'; themeBtn.title = t === 'dark' ? 'الوضع النهاري' : 'الوضع الليلي'; }
+    themeBtn.addEventListener('click', function () { var cur = document.documentElement.getAttribute('data-theme'); var next = cur === 'dark' ? 'light' : 'dark'; document.documentElement.setAttribute('data-theme', next); try { localStorage.setItem('sci6-theme', next); } catch (e) {} applyTheme(); });
+    applyTheme();
+  }
 })();
