@@ -62,7 +62,7 @@
   function pgText(pg) { return pg == null ? '' : (/خارج/.test(String(pg)) ? 'خارج المقرر' : 'ص ' + ar(String(pg).replace(/\s*[-–]\s*/g, '–'))); }
   function lessonById(id) { for (var i = 0; i < LES.length; i++) if (LES[i].id === id) return LES[i]; return id === 'out' ? OUT : NA; }
   function examById(id) { for (var i = 0; i < EX.length; i++) if (EX[i].id === id) return EX[i]; return null; }
-  function examTitle(ex) { return ex.teacher ? ex.title : 'النموذج ' + ar(parseInt(ex.id, 10)); }
+  function examTitle(ex) { return ex.teacher || ex.claude ? ex.title : 'النموذج ' + ar(parseInt(ex.id, 10)); }
   function imageFolder(ex,file) {
     const source=ex.teacher && /^m([1-5])-/.exec(file);
     return source?'0'+source[1]:ex.id;
@@ -384,7 +384,7 @@
     h += '<div class="grid">' + (examById(target)?[examById(target)]:EX.slice().sort((a,b)=>Number(!!b.teacher)-Number(!!a.teacher))).map(function (ex) {
       var us = units(ex).length, att = S.name ? attFor(S.name, ex.id) : null, rs = att && KEYS_OK ? result(ex, att) : null;
       return '<div class="card exc"><div class="nm">' + examTitle(ex) + (ex.official ? '<span class="chip ok">مفتاح مرفق</span>' : '<span class="chip warn">إجابات مقترحة</span>') + '</div>' +
-        (ex.teacher?'<div class="muted">'+ar(itemsOf(ex).length)+' سؤالًا حسب ترتيب المرفق</div>':'') +
+        (ex.claude?'<div class="muted">نماذج كلود · أسئلة تدريبية جديدة</div>':'')+(ex.teacher?'<div class="muted">'+ar(itemsOf(ex).length)+' سؤالًا حسب ترتيب المرفق</div>':'') +
         '<div class="muted">' + ar(us) + ' بنداً للتصحيح</div>' +
         (att && !KEYS_OK ? '<div style="margin:6px 0"><span class="chip ok">تم الإنهاء</span></div>' : '') + (rs ? '<div style="margin:6px 0"><span class="chip ' + (rs.pct >= 80 ? 'ok' : rs.pct >= 50 ? 'warn' : 'bad') + '">آخر نتيجة ' + ar(rs.pct) + '٪</span></div>' : '<div style="height:12px"></div>') +
         '<div class="row"><button class="btn sm" data-act="start" data-ex="' + ex.id + '">' + (rs ? 'أعد الحل' : 'ابدأ الحل') + '</button>' +
