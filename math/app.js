@@ -587,7 +587,7 @@
     h+='<div class="card"><label>بريد ولي الأمر أو المعلم (اختياري)<input type="email" dir="ltr" class="field" id="recipient" placeholder="name@example.com"></label><label>طريقة الحل<select class="field" id="mode"><option value="practice">تدريب مع المساعدات</option><option value="timed">اختبار بمؤقت دون مساعدات</option></select></label><label id="duration" hidden>المدة بالدقائق<select id="mins"><option>15</option><option selected>30</option><option>45</option><option>60</option><option>90</option></select></label>يُحفظ تقدمك تلقائيًا. للمتابعة اختر نفس الاسم والنموذج.</div>'+(examById(target)?'<a href="./">عرض جميع النماذج</a>':'');
     h += '<div class="grid">' + (examById(target)?[examById(target)]:EX).map(function (ex) {
       var us = units(ex).length, att = S.name ? attFor(S.name, ex.id) : null, rs = att && KEYS_OK ? result(ex, att) : null;
-      return '<div class="card exc"><div class="nm">النموذج ' + exNum(ex) + (ex.official ? '<span class="chip ok">مفتاح مرفق</span>' : '<span class="chip warn">إجابات مقترحة</span>') + (ex.teacher ? '<span class="chip">نموذج من مدرسة</span>' : '') + '</div>' + (ex.label ? '<div class="muted" style="font-weight:700">' + esc(ex.label) + '</div>' : '') +
+      return '<div class="card exc"><div class="nm">النموذج ' + exNum(ex) + (ex.official ? '<span class="chip ok">مفتاح مرفق</span>' : '<span class="chip warn">إجابات مقترحة</span>') + (ex.teacher ? '<span class="chip">نموذج من مدرسة</span>' : '') + (ex.sim ? '<span class="chip">نموذج تدريبي جديد</span>' : '') + '</div>' + (ex.label ? '<div class="muted" style="font-weight:700">' + esc(ex.label) + '</div>' : '') +
         '<div class="muted">' + ar(us) + ' بنداً للتصحيح</div>' +
         (att && !KEYS_OK ? '<div style="margin:6px 0"><span class="chip ok">تم الإنهاء</span></div>' : '') + (rs ? '<div style="margin:6px 0"><span class="chip ' + (rs.pct >= 80 ? 'ok' : rs.pct >= 50 ? 'warn' : 'bad') + '">آخر نتيجة ' + ar(rs.pct) + '٪</span></div>' : '<div style="height:12px"></div>') +
         '<div class="row"><button class="btn sm" data-act="start" data-ex="' + ex.id + '">' + (rs ? 'أعد الحل' : 'ابدأ الحل') + '</button>' +
@@ -667,7 +667,7 @@
     if (!KEYS_OK) return '<div class="note">تعذر تحميل الإجابات. حدّث الصفحة.</div>';
     var ex = examById(S.aex) || EX[0];
     var h = '<h2>قسم الإجابات</h2><div class="muted">نماذج الإجابة مع الشرح وصفحة المصدر من الكتاب. الأفضل أن تحل النموذج أولاً قبل النظر في الإجابات.</div>';
-    h += '<div class="tabs">' + EX.map(function (e) { return '<button data-act="aex" data-v="' + e.id + '" aria-pressed="' + (e.id === ex.id) + '">النموذج ' + exNum(e) + (e.teacher ? ' - نموذج من مدرسة' : '') + '</button>'; }).join('') + '</div>';
+    h += '<div class="tabs">' + EX.map(function (e) { return '<button data-act="aex" data-v="' + e.id + '" aria-pressed="' + (e.id === ex.id) + '">النموذج ' + exNum(e) + (e.teacher ? ' - نموذج من مدرسة' : e.sim ? ' - تدريبي جديد' : '') + '</button>'; }).join('') + '</div>';
     h += '<div class="row" style="margin:6px 0"><label for="alf"><b>تصفية حسب الدرس:</b></label><select id="alf" style="max-width:420px"><option value="all">كل الدروس</option>' +
       LES.map(function (l) { return '<option value="' + l.id + '"' + (S.alf === l.id ? ' selected' : '') + '>' + esc(l.ch.split(':')[0] + ' - ' + l.ln) + '</option>'; }).join('') + '<option value="out"' + (S.alf === 'out' ? ' selected' : '') + '>خارج المقرر</option></select></div>';
     var n = 0;
